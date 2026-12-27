@@ -1,5 +1,5 @@
 from __future__ import annotations
-import argparse, base64, json, pathlib, re, subprocess, sys
+import argparse, base64, json, pathlib, re, subprocess, sys, uuid
 from urllib.parse import urlsplit, quote
 P=pathlib.Path
 def load(path):
@@ -62,7 +62,7 @@ def lock_inventory(path,out):
     require(bool(records),"no resolved dependencies")
     save(out,{"scope":"all resolved lock entries incl dev/optional","packages":records,"rejected":bad,"notice":"declared SPDX inventory only; MPL-2.0 file-level notice/source obligations require distribution review"})
     require(not bad,"dependency identity/integrity/license policy failure")
-def make_sbom(lockfile,out):
+def source_lock_document(lockfile,serial):
     d=load(lockfile)
     require(d.get("lockfileVersion")==3 and isinstance(d.get("packages"),dict),"expected npm lock v3")
     records=[]
@@ -80,7 +80,19 @@ def make_sbom(lockfile,out):
             "licenses":[{"license":{"id":p["license"]}}],
             "properties":[{"name":"cave:npm-lock-entry","value":path},{"name":"cave:dev","value":str(p.get("dev",False)).lower()},{"name":"cave:optional","value":str(p.get("optional",False)).lower()}]})
     require(bool(records),"no resolved components")
-    save(out,{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"metadata":{"component":{"type":"application","name":"cave-portal","bom-ref":"cave-portal-source"},"properties":[{"name":"cave:scope","value":"Source lock inventory including dev/optional dependencies; dependency edges not asserted; root version not declared"}]},"components":records})
+    return {"bomFormat":"CycloneDX","specVersion":"1.5","serialNumber":serial,"version":1,"metadata":{"component":{"type":"application","name":"cave-portal","bom-ref":"cave-portal-source"},"properties":[{"name":"cave:scope","value":"Source lock inventory including dev/optional dependencies; dependency edges not asserted; root version not declared"}]},"components":records}
+def make_sbom(lockfile,out):
+    # CycloneDX 1.5 recommends a fresh RFC 4122 UUID serial per generated BOM.
+    # The pinned actions/attest parser additionally requires this field.
+    save(out,source_lock_document(lockfile,uuid.uuid4().urn))
+def source_lock_attestation_gate(lockfile,sbomfile,out):
+    d=load(sbomfile)
+    serial=d.get("serialNumber")
+    require(isinstance(serial,str) and re.fullmatch(r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",serial),"missing/invalid RFC 4122 UUIDv4 source SBOM serial")
+    # Exact per-lock-entry metadata, hashes, licenses and scope must survive.
+    require(d==source_lock_document(lockfile,serial),"source-lock SBOM differs from exact lock inventory or attestation scope")
+    require(P(sbomfile).stat().st_size<=16*1024*1024,"SBOM exceeds pinned attestation parser size limit")
+    save(out,{"status":"attestation_input_compatible","predicate_type":"https://cyclonedx.org/bom","spec_version":"1.5","serial_number":serial,"lock_entries":len(d["components"]),"scope":"source lock inventory, not byte-level runtime or artifact SBOM","attestation_created":False})
 def sbom_gate(lockfile,sbomfile,out):
     l=load(lockfile);d=load(sbomfile)
     require(d.get("bomFormat")=="CycloneDX" and isinstance(d.get("components"),list) and d["components"],"missing CycloneDX component inventory")
@@ -92,13 +104,14 @@ def sbom_gate(lockfile,sbomfile,out):
     save(out,{"expected_distinct_package_versions":len(expected),"sbom_components":len(d["components"]),"missing":missing,"scope":"source lock SBOM, not a byte-level artifact SBOM"})
     require(not missing,"SBOM omitted resolved package identities")
 def main():
-    a=argparse.ArgumentParser();a.add_argument("mode",choices=["license","sarif","lock","make-sbom","sbom"]);a.add_argument("input");a.add_argument("output");a.add_argument("--sbom")
+    a=argparse.ArgumentParser();a.add_argument("mode",choices=["license","sarif","lock","make-sbom","sbom","source-lock-attestation"]);a.add_argument("input");a.add_argument("output");a.add_argument("--sbom")
     p=a.parse_args()
     try:
         if p.mode=="license":license_gate(P(p.input),p.output)
         elif p.mode=="sarif":sarif_gate(p.input,p.output)
         elif p.mode=="lock":lock_inventory(p.input,p.output)
         elif p.mode=="make-sbom":make_sbom(p.input,p.output)
+        elif p.mode=="source-lock-attestation":require(bool(p.sbom),"missing SBOM argument");source_lock_attestation_gate(p.input,p.sbom,p.output)
         else:require(bool(p.sbom),"missing SBOM argument");sbom_gate(p.input,p.sbom,p.output)
     except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError) as e:print(f"Security evidence HOLD: {e}",file=sys.stderr);return 1
     return 0

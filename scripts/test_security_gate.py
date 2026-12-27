@@ -51,6 +51,28 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(ValueError):g.lock_inventory(self.lock(integrity="sha512-abc"),self.out)
     def test_sbom_valid(self):
         l=self.lock();bom=self.root/"bom.json";g.make_sbom(l,bom);g.sbom_gate(l,bom,self.out)
+    def test_attestation_source_lock_serial_and_exact_content(self):
+        import uuid
+        l=self.lock();bom=self.root/"bom.json";g.make_sbom(l,bom)
+        d=json.loads(bom.read_text());self.assertEqual(uuid.UUID(d["serialNumber"]).version,4)
+        g.source_lock_attestation_gate(l,bom,self.out)
+        verdict=json.loads(self.out.read_text())
+        self.assertEqual(verdict["predicate_type"],"https://cyclonedx.org/bom")
+        self.assertEqual(verdict["lock_entries"],1);self.assertFalse(verdict["attestation_created"])
+        g.make_sbom(l,bom);updated=json.loads(bom.read_text())
+        self.assertNotEqual(d.pop("serialNumber"),updated.pop("serialNumber"));self.assertEqual(d,updated)
+    def test_attestation_rejects_missing_invalid_or_changed_source_lock(self):
+        l=self.lock();bom=self.root/"bom.json";g.make_sbom(l,bom)
+        original=json.loads(bom.read_text())
+        for key,value in [("serialNumber",None),("serialNumber","urn:uuid:fake"),("specVersion","1.7"),("components",[]),("metadata",{"component":{"name":"fake"}})]:
+            d=dict(original)
+            if value is None:d.pop(key)
+            else:d[key]=value
+            bom.write_text(json.dumps(d))
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):g.source_lock_attestation_gate(l,bom,self.out)
+        d=json.loads(json.dumps(original));d["components"][0]["hashes"][0]["content"]="1"*128
+        bom.write_text(json.dumps(d))
+        with self.assertRaises(ValueError):g.source_lock_attestation_gate(l,bom,self.out)
     def test_sbom_omission(self):
         l=self.lock();bom=self.jsonfile("bom.json",{"bomFormat":"CycloneDX","components":[{"name":"other","version":"1"}]})
         with self.assertRaises(ValueError):g.sbom_gate(l,bom,self.out)

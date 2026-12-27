@@ -128,6 +128,7 @@ jobs:
           npm audit --package-lock-only --audit-level=high --json > "$evidence/npm-audit.json"
           python3 -I scripts/security_gate.py make-sbom package-lock.json "$evidence/source-lock.cdx.json"
           python3 -I scripts/security_gate.py sbom package-lock.json "$evidence/sbom-verdict.json" --sbom "$evidence/source-lock.cdx.json"
+          python3 -I scripts/security_gate.py source-lock-attestation package-lock.json "$evidence/source-lock-attestation-verdict.json" --sbom "$evidence/source-lock.cdx.json"
       - name: Independent Syft source lock SBOM (including development and optional dependencies)
         env:
           SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES: "true"
