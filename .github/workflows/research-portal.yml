@@ -25,6 +25,9 @@ jobs:
           node --version
           npm --version
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          sha256sum package-lock.json
+          # Public dependency lock only; no environment or credential data.
+          printf 'CAVE_LOCK_B64='; base64 -w0 package-lock.json; printf '\n'
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
