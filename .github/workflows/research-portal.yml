@@ -19,16 +19,14 @@ jobs:
           persist-credentials: false
       - name: Shared synthetic fixture checks
         run: python3 contracts/reference.py
-      - name: Bootstrap draft build and tests
+      - name: Reproducible locked build and tests
         run: |
           set -euo pipefail
           node --version
           npm --version
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           sha256sum package-lock.json
-          # Public dependency lock only; no environment or credential data.
-          printf 'CAVE_LOCK_B64='; base64 -w0 package-lock.json; printf '\n'
           npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
           npm test
           npm run build
           test -f build/index.html
