@@ -191,6 +191,89 @@
       "source": "live",
       "ttl_seconds": 600,
       "write_policy": "deny_all"
+    },
+    {
+      "api_version": "cave-client-contract-v1",
+      "authorization": {
+        "server_asserted": true
+      },
+      "cache_state": "fresh",
+      "capabilities": [
+        {
+          "availability": "measured",
+          "capability": "light",
+          "id": "cap-light",
+          "reason": null,
+          "unit": "1",
+          "value": true,
+          "value_type": "boolean"
+        }
+      ],
+      "captured_at": "2026-01-01T00:05:02Z",
+      "mode": "room",
+      "observed_at": "2026-01-01T00:05:00Z",
+      "read_only": true,
+      "room_id": "room-1",
+      "site_id": "site-1",
+      "snapshot_id": "room-projection-7",
+      "source": "live",
+      "ttl_seconds": 600,
+      "write_policy": "deny_all"
+    },
+    {
+      "api_version": "cave-client-contract-v1",
+      "authorization": {
+        "server_asserted": true
+      },
+      "cache_state": "fresh",
+      "capabilities": [
+        {
+          "availability": "measured",
+          "capability": "light",
+          "id": "cap-light",
+          "reason": null,
+          "unit": "1",
+          "value": false,
+          "value_type": "boolean"
+        }
+      ],
+      "captured_at": "2026-01-01T00:05:02Z",
+      "mode": "room",
+      "observed_at": "2026-01-01T00:05:00Z",
+      "read_only": true,
+      "room_id": "room-1",
+      "site_id": "site-1",
+      "snapshot_id": "room-projection-8",
+      "source": "live",
+      "ttl_seconds": 600,
+      "write_policy": "deny_all"
+    },
+    {
+      "api_version": "cave-client-contract-v1",
+      "authorization": {
+        "server_asserted": true
+      },
+      "cache_state": "fresh",
+      "capabilities": [
+        {
+          "availability": "missing",
+          "capability": "light",
+          "id": "cap-light",
+          "reason": "not reported",
+          "unit": "1",
+          "value_type": "boolean"
+        }
+      ],
+      "captured_at": "2026-01-01T00:05:02Z",
+      "mode": "room",
+      "observed_at": "2026-01-01T00:05:00Z",
+      "read_only": true,
+      "room_id": "room-1",
+      "site_id": "site-1",
+      "snapshot_id": "room-projection-9",
+      "source": "live",
+      "ttl_seconds": 600,
+      "write_policy": "deny_all"
     }
   ],
   "contract": "native-room-client-fixture-v1",

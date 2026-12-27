@@ -5,7 +5,7 @@
   import type {Context} from '#lib/snapshot.ts';
   import bundle from '../../contracts/native-room-client-v1.json';
   const context:Context={scope:{site_id:'site-1',room_id:'room-1',mode:'room'},nowMs:Date.parse(bundle.evaluation_now),offline:false};
-  const modes=['Measured','Measured zero','Estimated','Missing','Unsupported','Contradictory','Expired'];
+  const modes=['Measured','Measured zero','Estimated','Missing','Unsupported','Contradictory','Expired','Hue On','Hue Off','Hue unknown'];
   let selected=$state('room');
   let sample=$state(0);
   const model=$derived(selected==='home'?fixtures.home:nativeRoomModel(bundle.cases[sample],context));
