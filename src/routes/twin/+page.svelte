@@ -10,6 +10,7 @@
   let error=$state('');
   let generation=0;
   let visible=$derived(mode==='whole'?model.levels:model.levels.filter(l=>l.id===floor));
+  let rendered=$derived(visible.map(l=>{const project=projection(l);return {l,project,rooms:l.rooms.map(r=>({r,c:centre(r.polygon,project)}))}}));
   function projection(l:TwinLevel){return mode==='whole'?isometricProject(l):planarProject(l)}
   function poly(p:Point[],project:(p:Point)=>Point){return p.map(q=>project(q).join(',')).join(' ')}
   function centre(p:Point[],project:(p:Point)=>Point){return project([p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length])}
@@ -35,18 +36,16 @@
   </nav>
   <main>
     <div class="plans">
-      {#each visible as l (l.id)}
-        {@const project=projection(l)}
+      {#each rendered as {l,project,rooms} (l.id)}
         <section class="card">
           <h2>{l.label}</h2>
           <svg viewBox={mode==='whole'?'0 0 820 300':'0 0 820 530'} aria-label={'Floor plan '+l.label} role="group">
             <polygon class="footprint" points={poly(l.footprint,project)}/>
-            {#each l.rooms as r (r.id)}
-              {@const c=centre(r.polygon,project)}
-              <g role="button" tabindex="0" aria-label={r.label} class:chosen={chosen?.id===r.id}
+            {#each rooms as {r,c} (r.id)}
+              <g role="button" tabindex="0" aria-label={r.label} class={chosen?.id===r.id?"chosen":""}
                  onclick={()=>selectRoom(r)}
                  onkeydown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectRoom(r)}}}>
-                <polygon class:outdoor={r.kind==='outdoor'} class="room" points={poly(r.polygon,project)}/>
+                <polygon class={r.kind==='outdoor'?"room outdoor":"room"} points={poly(r.polygon,project)}/>
                 {#if mode==='plan'}<text x={c[0]} y={c[1]}>{r.label}</text>{/if}
               </g>
             {/each}
