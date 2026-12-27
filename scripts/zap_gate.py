@@ -109,6 +109,35 @@ def inspect_health(report):
         elif reason!="Informational":
             issues.append({"key":key,"reason":reason,"site":site})
     return issues
+# Network-none scanner only. Netty 4.1.134.Final chooses a random EUI-64
+# component for DefaultChannelId if no usable interface hardware ID exists.
+# This changes no interface or HTTP request; never suppress the raw diagnostic.
+LOG_ROW=re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} \[([^\]]+)\] (TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\s+([^ ]+) - (.*)")
+MAC_DIAGNOSTIC=re.compile(r"Failed to find a usable hardware address from the network interfaces; using random bytes: (?:[0-9a-f]{2}:){7}[0-9a-f]{2}")
+def classify_scanner_log(raw,issues):
+    rows=[]
+    for line in raw.splitlines():
+        m=LOG_ROW.fullmatch(line)
+        require(bool(m),"unrecognized internal scanner log record")
+        rows.append(m.groups())
+    starts=[i for i,(thread,level,logger,msg) in enumerate(rows) if thread.strip()=="main" and level=="INFO" and logger=="CommandLineBootstrap" and msg.startswith("ZAP 2.17.1 started ")]
+    ends=[i for i,(thread,level,logger,msg) in enumerate(rows) if thread.strip()=="main" and level=="INFO" and logger=="CommandLineBootstrap" and msg=="ZAP 2.17.1 terminated."]
+    completed=[i for i,(thread,level,logger,msg) in enumerate(rows) if thread.strip()=="main" and level=="INFO" and logger=="CommandLine" and msg=="Automation plan succeeded!"]
+    spider=[i for i,(thread,level,logger,msg) in enumerate(rows) if level=="INFO" and logger=="SpiderThread" and msg.startswith("Spider scanning complete: true on Context: baseline at ")]
+    require(len(starts)==len(ends)==len(completed)==len(spider)==1 and starts[0]<spider[0]<completed[0]<ends[0]==len(rows)-1,"missing or inconsistent scanner lifecycle")
+    diagnostics=[(i,r) for i,r in enumerate(rows) if r[1] in ("WARN","ERROR","FATAL")]
+    reviewed=[]
+    if not diagnostics:
+        require(not any(x.get("key")=="insight.log.warn" for x in issues),"scanner log and warning insight disagree")
+    else:
+        require(len(diagnostics)==1,"additional internal scanner diagnostics")
+        i,(thread,level,logger,msg)=diagnostics[0]
+        require(starts[0]<i<spider[0] and thread.strip()=="main" and level=="WARN" and logger=="MacAddressUtil" and MAC_DIAGNOSTIC.fullmatch(msg),"unreviewed internal scanner diagnostic")
+        expected={"key":"insight.log.warn","statistic":1,"site":""}
+        require(issues.count(expected)==1,"scanner log and warning insight disagree")
+        issues=[x for x in issues if x!=expected]
+        reviewed=[{"key":"insight.log.warn","statistic":1,"site":"","classification":"netty_channel_id_random_fallback","logger":"MacAddressUtil","phase":"startup","raw_message":msg}]
+    return issues,reviewed
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("directory",type=P);args=parser.parse_args();d=args.directory
     try:
@@ -124,9 +153,10 @@ def main():
         verdict["local_scan_coverage"]=inspect_scan_access(read_text(d/"http-scan-access.log"),report,verdict["scanned_urls"])
         # Actual internal ZAP log captured from the ephemeral network-none container.
         log_files=[p for p in (d/"zap-home.log",d/"zap-dev-home.log") if p.is_file() and not p.is_symlink() and p.stat().st_size>0]
-        if not log_files:issues.append({"key":"evidence.zap-log-missing"})
+        require(len(log_files)==1,"missing or ambiguous internal scanner log evidence")
+        issues,reviewed=classify_scanner_log(read_text(log_files[0]),issues)
         if not (d/"http-access.log").is_file() or not (d/"http-access.log").stat().st_size:issues.append({"key":"evidence.local-access-log-missing"})
-        verdict.update({"scanner_health":"HOLD" if issues else "no_unexplained_health_issue_reported","health_issues":issues,"production_verified":False,"scope":"passive synthetic localhost baseline; not complete dynamic crawling or production DAST"})
+        verdict.update({"scanner_health":"HOLD" if issues else "no_unexplained_health_issue_reported","health_issues":issues,"reviewed_scanner_diagnostics":reviewed,"production_verified":False,"scope":"passive synthetic localhost baseline; not complete dynamic crawling or production DAST"})
         (d/"zap-policy-verdict.json").write_text(json.dumps(verdict,indent=2,sort_keys=True)+"\n")
         print(json.dumps(verdict,sort_keys=True))
         require(not issues,"unexplained scanner health issue, inspect preserved logs")

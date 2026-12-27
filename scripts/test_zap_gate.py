@@ -81,5 +81,30 @@ class OfflineCoverage(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    p=pathlib.Path(tmp)/'zap.yaml';p.write_text('env: {contexts: [{urls: [http://example.invalid]}]}')
    with self.assertRaises(ValueError):g.inspect_plan(p)
+class ScannerLogReview(unittest.TestCase):
+ def log(self,warning=True):
+  prefix='2026-12-27 19:29:24,907 [main ] '
+  lines=['INFO  CommandLineBootstrap - ZAP 2.17.1 started fixture']
+  if warning: lines.append('WARN  MacAddressUtil - Failed to find a usable hardware address from the network interfaces; using random bytes: 68:5e:3f:9b:3c:f5:e4:78')
+  lines+=['INFO  SpiderThread - Spider scanning complete: true on Context: baseline at fixture','INFO  CommandLine - Automation plan succeeded!','INFO  CommandLineBootstrap - ZAP 2.17.1 terminated.']
+  return ''.join(prefix+x+'\n' for x in lines)
+ def issues(self):return [{'key':'insight.log.warn','statistic':1,'site':''}]
+ def test_exact_reviewed_startup_diagnostic(self):
+  issues,reviewed=g.classify_scanner_log(self.log(),self.issues())
+  self.assertEqual(issues,[]);self.assertEqual(reviewed[0]['classification'],'netty_channel_id_random_fallback');self.assertIn('68:5e',reviewed[0]['raw_message'])
+ def test_clean_log_only_with_clean_report(self):
+  self.assertEqual(g.classify_scanner_log(self.log(False),[]),([],[]))
+  with self.assertRaises(ValueError):g.classify_scanner_log(self.log(False),self.issues())
+  with self.assertRaises(ValueError):g.classify_scanner_log(self.log(),[])
+ def test_changed_diagnostic_holds(self):
+  log=self.log()
+  for raw in [log.replace('MacAddressUtil','OtherLogger'),log.replace('WARN  MacAddressUtil','ERROR MacAddressUtil'),log.replace('f5:e4:78','f5:e4'),log.replace('random bytes','random address'),log.replace('[main ] WARN','[other] WARN'),log+log.splitlines()[1]+'\n',log.replace('INFO  SpiderThread','WARN  SpiderThread'),log.replace('Automation plan succeeded!','Automation failed!'),log.replace('ZAP 2.17.1 terminated.','ZAP 2.17.2 terminated.'),log+'unexpected truncated record\n']:
+   with self.subTest(raw=raw),self.assertRaises(ValueError):g.classify_scanner_log(raw,self.issues())
+ def test_report_count_identity_and_other_health_hold(self):
+  for issues in [[{'key':'insight.log.warn','statistic':2,'site':''}],[{'key':'insight.log.warn','statistic':1,'site':g.ORIGIN}]]:
+   with self.assertRaises(ValueError):g.classify_scanner_log(self.log(),issues)
+  extra={'key':'insight.network.failure','statistic':53,'site':''}
+  unresolved,reviewed=g.classify_scanner_log(self.log(),self.issues()+[extra])
+  self.assertEqual(unresolved,[extra]);self.assertEqual(len(reviewed),1)
 if __name__=='__main__':unittest.main()
 
