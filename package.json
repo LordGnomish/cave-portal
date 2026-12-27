@@ -1,0 +1,17 @@
+{
+  "name": "cave-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/presenter.test.ts",
+    "build": "vite build",
+    "dev": "vite dev"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "3.7.0",
+    "@sveltejs/adapter-static": "4.0.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "svelte": "5.63.0",
+    "vite": "8.4.6"
+  }
+}
