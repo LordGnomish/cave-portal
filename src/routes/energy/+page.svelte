@@ -1,5 +1,6 @@
 <script lang="ts">
  import {hemsBundle,scenarioLabels,shadowStatus} from '#lib/hems.ts';
+ import EnergyObservation from '#lib/EnergyObservation.svelte';
  import bundle from '../../../contracts/native-hems-client-v1.json';
  let selection=$state(0);
  const models=hemsBundle(bundle);
@@ -22,6 +23,7 @@
   </section>
  {:else}<p role="alert">Snapshot rejected. No value displayed.</p>{/if}
  <p>Modeled bounds, not actual measured battery energy or current. Commands disabled.</p>
+ <EnergyObservation/>
 </main>
 <style>
  :global(body){margin:0;background:#F6F6F3;color:#202720;font:16px/1.5 system-ui,sans-serif}
