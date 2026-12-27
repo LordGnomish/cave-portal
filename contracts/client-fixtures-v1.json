@@ -1,0 +1,245 @@
+{
+  "cases": [
+    {
+      "offline": false,
+      "snapshot": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "fresh",
+        "capabilities": [
+          {
+            "availability": "measured",
+            "capability": "temperature",
+            "id": "cap-temperature",
+            "reason": null,
+            "unit": "Cel",
+            "value": 21.5,
+            "value_type": "number"
+          },
+          {
+            "availability": "measured",
+            "capability": "light",
+            "id": "cap-light",
+            "reason": null,
+            "unit": "1",
+            "value": true,
+            "value_type": "boolean"
+          }
+        ],
+        "captured_at": "2026-01-01T00:05:02Z",
+        "mode": "room",
+        "observed_at": "2026-01-01T00:05:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "valid",
+        "source": "live",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      },
+      "trusted_prior_fixture": null
+    },
+    {
+      "offline": false,
+      "snapshot": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "stale",
+        "capabilities": [
+          {
+            "availability": "stale",
+            "capability": "temperature",
+            "id": "cap-temperature",
+            "reason": "previously observed",
+            "unit": "Cel",
+            "value": 20.0,
+            "value_type": "number"
+          }
+        ],
+        "captured_at": "2025-12-31T23:00:02Z",
+        "mode": "room",
+        "observed_at": "2025-12-31T23:00:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "expired",
+        "source": "cache",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      },
+      "trusted_prior_fixture": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "fresh",
+        "capabilities": [
+          {
+            "availability": "measured",
+            "capability": "temperature",
+            "id": "cap-temperature",
+            "reason": null,
+            "unit": "Cel",
+            "value": 20.0,
+            "value_type": "number"
+          }
+        ],
+        "captured_at": "2025-12-31T23:00:02Z",
+        "mode": "room",
+        "observed_at": "2025-12-31T23:00:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "expired",
+        "source": "live",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      }
+    },
+    {
+      "offline": true,
+      "snapshot": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "offline",
+        "capabilities": [
+          {
+            "availability": "missing",
+            "capability": "occupancy",
+            "id": "cap-occupancy",
+            "reason": "not reported",
+            "unit": "people",
+            "value_type": "integer"
+          }
+        ],
+        "captured_at": "2026-01-01T00:05:02Z",
+        "mode": "room",
+        "observed_at": "2026-01-01T00:05:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "missing",
+        "source": "cache",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      },
+      "trusted_prior_fixture": null
+    },
+    {
+      "offline": false,
+      "snapshot": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "fresh",
+        "capabilities": [
+          {
+            "availability": "measured",
+            "capability": "occupancy",
+            "id": "cap-occupancy",
+            "reason": null,
+            "unit": "people",
+            "value": 0,
+            "value_type": "integer"
+          },
+          {
+            "availability": "measured",
+            "capability": "energy_import",
+            "id": "cap-energy_import",
+            "reason": null,
+            "unit": "Wh",
+            "value": 0,
+            "value_type": "integer"
+          }
+        ],
+        "captured_at": "2026-01-01T00:05:02Z",
+        "mode": "room",
+        "observed_at": "2026-01-01T00:05:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "zero",
+        "source": "live",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      },
+      "trusted_prior_fixture": null
+    },
+    {
+      "offline": true,
+      "snapshot": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "offline",
+        "capabilities": [
+          {
+            "availability": "unsupported",
+            "capability": "air_pm25",
+            "id": "cap-air_pm25",
+            "reason": "not supported",
+            "unit": "ug/m3",
+            "value_type": "integer"
+          }
+        ],
+        "captured_at": "2026-01-01T00:05:02Z",
+        "mode": "room",
+        "observed_at": "2026-01-01T00:05:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "unsupported",
+        "source": "cache",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      },
+      "trusted_prior_fixture": null
+    },
+    {
+      "offline": true,
+      "snapshot": {
+        "api_version": "cave-client-contract-v1",
+        "authorization": {
+          "server_asserted": true
+        },
+        "cache_state": "offline",
+        "capabilities": [
+          {
+            "availability": "contradictory",
+            "capability": "humidity",
+            "id": "cap-humidity",
+            "reason": "sources disagree",
+            "unit": "%",
+            "value_type": "number"
+          }
+        ],
+        "captured_at": "2026-01-01T00:05:02Z",
+        "mode": "room",
+        "observed_at": "2026-01-01T00:05:00Z",
+        "read_only": true,
+        "room_id": "room-1",
+        "site_id": "site-1",
+        "snapshot_id": "contradictory",
+        "source": "cache",
+        "ttl_seconds": 600,
+        "write_policy": "deny_all"
+      },
+      "trusted_prior_fixture": null
+    }
+  ],
+  "contract": "cave-client-contract-v1",
+  "evaluation_now": "2026-01-01T00:10:00Z",
+  "scope": {
+    "mode": "room",
+    "room_id": "room-1",
+    "site_id": "site-1"
+  }
+}

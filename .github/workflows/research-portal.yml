@@ -1,0 +1,45 @@
+name: Cave portal research
+on:
+  push:
+    branches: ['prototype-*']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: portal-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  demo:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Shared synthetic fixture checks
+        run: python3 contracts/reference.py
+      - name: Reproducible locked build and tests
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+          sha256sum package-lock.json
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
+          npm test
+          npm run build
+          test -f build/index.html
+          grep -q 'Cave' build/index.html
+      - name: Static build browser E2E (local synthetic snapshots only)
+        run: |
+          set -euo pipefail
+          npm exec --offline -- playwright install chromium
+          npm run test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: research-static-build-and-lock
+          path: |
+            build/
+            package-lock.json
+          retention-days: 7
