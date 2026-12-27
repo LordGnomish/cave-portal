@@ -21,6 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_security_gate.py' -v
+      - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_deployment_headers.py' -v
   secrets:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -146,9 +147,26 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           test -s build/index.html
-          tar -czf "$RUNNER_TEMP/cave-evidence/portal-fixture.tar.gz" -C build .
-          cd "$RUNNER_TEMP/cave-evidence"
-          sha256sum portal-fixture.tar.gz source-lock.cdx.json > artifact.sha256
+          evidence="$RUNNER_TEMP/cave-evidence"
+          python3 -I deployment/headers.py generate build "$evidence/headers.json" --caddy "$evidence/Caddyfile" --caddy-proxy "$evidence/Caddyfile.proxy"
+          tar -czf "$evidence/portal-fixture.tar.gz" -C build .
+          cd "$evidence"
+          sha256sum portal-fixture.tar.gz source-lock.cdx.json headers.json Caddyfile Caddyfile.proxy > artifact.sha256
+      - name: Validate built-asset CSP and actual browser hydration (not DAST)
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/cave-evidence"
+          npm exec -- playwright install --with-deps chromium
+          python3 -I deployment/headers.py serve build "$evidence/headers.json" > "$RUNNER_TEMP/cave-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if python3 -I deployment/headers.py verify build "$evidence/headers.json" > "$evidence/header-validation.json" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          python3 -I deployment/headers.py verify build "$evidence/headers.json" > "$evidence/header-validation.json"
+          node scripts/test_csp_browser.mjs | tee "$evidence/browser-csp.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -161,6 +179,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: portal-security-evidence-${{ github.sha }}
@@ -177,11 +198,13 @@ jobs:
           docker pull "$image"
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
             -v "$RUNNER_TEMP/portal-input/portal-fixture.tar.gz:/input/portal.tar.gz:ro" \
+            -v "$RUNNER_TEMP/portal-input/headers.json:/input/headers.json:ro" \
+            -v "$GITHUB_WORKSPACE/deployment/headers.py:/input/headers.py:ro" \
             -v "$RUNNER_TEMP/zap-report:/zap/wrk:rw" --entrypoint bash "$image" -c '
               set -euo pipefail
               mkdir /tmp/cave-fixture
               tar -xzf /input/portal.tar.gz -C /tmp/cave-fixture
-              python3 -m http.server 4173 --bind 127.0.0.1 --directory /tmp/cave-fixture >/tmp/http.log 2>&1 &
+              python3 -I /input/headers.py serve /tmp/cave-fixture /input/headers.json >/tmp/http.log 2>&1 &
               pid=$!
               trap "kill $pid 2>/dev/null || true" EXIT
               for i in $(seq 1 30); do
@@ -189,6 +212,7 @@ jobs:
                 sleep 1
               done
               python3 -c "import urllib.request; assert urllib.request.urlopen(\"http://127.0.0.1:4173/\",timeout=2).status==200"
+              python3 -I /input/headers.py verify /tmp/cave-fixture /input/headers.json > /zap/wrk/header-validation.json
               cd /zap/wrk
               zap-baseline.py -t http://127.0.0.1:4173/ -m 1 -J zap.json -r zap.html
             '
