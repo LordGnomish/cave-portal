@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {valueText,statusText,bannerText,type CapabilityView} from '../src/lib/presenter.ts';
+const c=(availability:CapabilityView['availability'],displayValue:string|null):CapabilityView => ({id:'fiction',label:'Fiction',availability,displayValue});
+test('zero remains zero',()=>assert.equal(valueText(c('measured','0')),'0'));
+test('missing ignores data',()=>assert.equal(valueText(c('missing','unverified')),'Not reported'));
+test('unsupported',()=>assert.equal(valueText(c('unsupported','0')),'Not supported'));
+test('contradictory withholds value',()=>assert.equal(valueText(c('contradictory','secret-fiction')),'Value withheld'));
+test('estimated/stale status',()=>{assert.equal(statusText(c('estimated','5')),'Estimated');assert.equal(statusText(c('stale','5')),'Last known value')});
+test('offline banner and fresh distinction',()=>{assert.match(bannerText('offline')??'',/Offline/);assert.match(bannerText('stale')??'',/Stale/);assert.equal(bannerText('fresh'),null)});
