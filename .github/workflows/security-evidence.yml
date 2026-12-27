@@ -225,13 +225,17 @@ jobs:
               python3 -c "import urllib.request; assert urllib.request.urlopen(\"http://127.0.0.1:4173/\",timeout=2).status==200"
               python3 -I /input/headers.py verify /tmp/cave-fixture /input/headers.json > /zap/wrk/header-validation.json
               cd /zap/wrk
+              # Separate scanner requests from readiness and header verification requests.
+              header_log_lines=$(wc -l < /tmp/http.log)
+              cp /tmp/http.log /zap/wrk/header-access.log
               set +e
-              zap-baseline.py -t http://127.0.0.1:4173/ -m 1 -J zap.json -r zap.html 2>&1 | tee /zap/wrk/zap-console.log
+              zap-baseline.py -t http://127.0.0.1:4173/ -m 1 -J zap.json -r zap.html -z "-silent -config callhome.tel.enabled=false -config start.checkForUpdates=false" 2>&1 | tee /zap/wrk/zap-console.log
               scan_status=( "${PIPESTATUS[@]}" )
               set -e
               printf "%s\n" "${scan_status[0]}" > /zap/wrk/zap-exit-code.txt
               test "${scan_status[1]}" -eq 0
               cp /tmp/http.log /zap/wrk/http-access.log
+              tail -n "+$((header_log_lines + 1))" /tmp/http.log > /zap/wrk/http-scan-access.log
               if [ -f "$HOME/.ZAP/zap.log" ]; then cp "$HOME/.ZAP/zap.log" /zap/wrk/zap-home.log; fi
               if [ -f "$HOME/.ZAP_D/zap.log" ]; then cp "$HOME/.ZAP_D/zap.log" /zap/wrk/zap-dev-home.log; fi
               if [ -f /zap/zap.out ]; then cp /zap/zap.out /zap/wrk/zap-process.log; fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail-closed classifier for exact pinned, localhost-only ZAP baseline evidence."""
-import argparse, json, pathlib, re, sys, urllib.parse
+import argparse, hashlib, json, pathlib, re, sys, urllib.parse
 P=pathlib.Path
 ORIGIN="http://127.0.0.1:4173"
 ID="10109"
@@ -67,6 +67,31 @@ def inspect_alerts(report,console,exit_code,headers):
     require(passes|set(warn)==EXPECTED_RULES,"missing or unknown rule in pinned baseline census")
     require(exit_code==(2 if alerts else 0),"unexpected scanner exit status")
     return {"alert_verdict":"no_vulnerability_alert" if not alerts else "reviewed_informational_only","informational_rule_ids":[ID] if alerts else [],"scan_exit_code":exit_code,"pass_rules":len(passes),"scanned_urls":urls[0],"verified_header_paths":headers["paths"]}
+# Exact plan emitted by digest-pinned baseline wrapper; -silent affects only
+# network/update/telemetry behavior, not spider/report/scan plan.
+EXPECTED_PLAN_SHA256="47a055c850406bc67dacb866deef95b7b15bf6043f8c27158e05655464ef6fd8"
+def inspect_plan(path):
+    read_text(path,128*1024)
+    raw=P(path).read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==EXPECTED_PLAN_SHA256,"changed/missing pinned baseline scan plan")
+def inspect_scan_access(text,report,scanned_urls):
+    # This log is sliced after the readiness/header probes, before ZAP runs.
+    seen={};requests=0
+    for line in text.splitlines():
+        # Python http.server adds this separate message before 404 request rows.
+        if re.fullmatch(r'127\.0\.0\.1 - - \[[^\]]+\] code 404, message File not found',line):continue
+        m=re.fullmatch(r'127\.0\.0\.1 - - \[[^\]]+\] "(GET|HEAD) (/[^"\s]*) HTTP/1\.[01]" (\d{3}) -',line)
+        require(bool(m),"unexpected nonlocal request, method or access log record")
+        method,path,code=m.groups();code=int(code)
+        require(not path.startswith("//") and not any(x in path for x in ("?","#","..","\\")),"unexpected scan request scope")
+        require(code==200 or (code==404 and path in ("/robots.txt","/sitemap.xml")),"unexpected local scanner HTTP response")
+        require(path not in seen or seen[path]==code,"contradictory HTTP response status")
+        seen[path]=code;requests+=1
+    require(seen.get("/")==200 and any(p.endswith(".js") and c==200 for p,c in seen.items()) and any(p.endswith(".css") and c==200 for p,c in seen.items()),"missing root or static asset scan coverage")
+    endpoints=[i for i in report.get("insights",[]) if isinstance(i,dict) and i.get("key")=="insight.endpoint.total" and i.get("site")==ORIGIN]
+    require(len(endpoints)==1 and endpoints[0].get("statistic")==str(len(seen)) and scanned_urls>=len(seen),"local scanner coverage differs from report")
+    require(sum(c==200 for c in seen.values())>=12,"local scanner coverage below previously observed synthetic fixture")
+    return {"requests":requests,"unique_local_paths":len(seen),"unique_success_paths":sum(c==200 for c in seen.values()),"expected_missing_paths":sorted(p for p,c in seen.items() if c==404)}
 def inspect_health(report):
     insights=report.get("insights")
     require(isinstance(insights,list),"missing scanner health insights")
@@ -93,6 +118,10 @@ def main():
         report=load(d/"zap.json")
         verdict=inspect_alerts(report,read_text(d/"zap-console.log"),int(raw),load(d/"header-validation.json"))
         issues=inspect_health(report)
+        inspect_plan(d/"zap.yaml")
+        auto=load(d/"zap-auto-summary.json")
+        require(auto=={"pass":verdict["pass_rules"],"warn":len(verdict["informational_rule_ids"]),"fail":0},"automation summary differs from baseline report")
+        verdict["local_scan_coverage"]=inspect_scan_access(read_text(d/"http-scan-access.log"),report,verdict["scanned_urls"])
         # Actual internal ZAP log captured from the ephemeral network-none container.
         log_files=[p for p in (d/"zap-home.log",d/"zap-dev-home.log") if p.is_file() and not p.is_symlink() and p.stat().st_size>0]
         if not log_files:issues.append({"key":"evidence.zap-log-missing"})

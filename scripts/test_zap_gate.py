@@ -58,4 +58,28 @@ class Health(unittest.TestCase):
   with self.assertRaises(ValueError):g.inspect_health(d)
   del d['insights'];
   with self.assertRaises(ValueError):g.inspect_health(d)
+class OfflineCoverage(unittest.TestCase):
+ def scan_log(self):
+  stamp='127.0.0.1 - - [27/Dec/2026 19:15:54] '
+  paths=['/']+[f'/_app/immutable/chunks/{i}.js' for i in range(10)]+['/_app/immutable/assets/main.css','/robots.txt','/sitemap.xml']
+  return ''.join(f'{stamp}"GET {p} HTTP/1.1" {404 if p.endswith((".txt",".xml")) else 200} -\n' for p in paths)
+ def report(self):
+  d=report();d['insights']=[{'key':'insight.endpoint.total','site':g.ORIGIN,'reason':'Informational','statistic':'14'}];return d
+ def test_local_scope_and_coverage(self):
+  d=g.inspect_scan_access(self.scan_log(),self.report(),21)
+  self.assertEqual(d['unique_local_paths'],14);self.assertEqual(d['unique_success_paths'],12)
+ def test_scope_and_local_failures_hold(self):
+  for s in [self.scan_log().replace('127.0.0.1 -','10.1.1.1 -',1),self.scan_log().replace('GET / HTTP','POST / HTTP',1),self.scan_log().replace('GET / HTTP','GET //other/ HTTP',1),self.scan_log().replace('GET / HTTP','GET /?other HTTP',1),self.scan_log().replace('200 -','500 -',1),self.scan_log().replace('GET / HTTP/1.1" 200','GET / HTTP/1.1" 404',1)]:
+   with self.subTest(s=s[:100]),self.assertRaises(ValueError):g.inspect_scan_access(s,self.report(),21)
+ def test_missing_or_changed_local_coverage_holds(self):
+  log=self.scan_log();d=self.report()
+  with self.assertRaises(ValueError):g.inspect_scan_access('\n'.join(log.splitlines()[:-1]),d,21)
+  d['insights'][0]['statistic']='13'
+  with self.assertRaises(ValueError):g.inspect_scan_access(log,d,21)
+ def test_changed_plan_rejected(self):
+  import tempfile,pathlib
+  with tempfile.TemporaryDirectory() as tmp:
+   p=pathlib.Path(tmp)/'zap.yaml';p.write_text('env: {contexts: [{urls: [http://example.invalid]}]}')
+   with self.assertRaises(ValueError):g.inspect_plan(p)
 if __name__=='__main__':unittest.main()
+
