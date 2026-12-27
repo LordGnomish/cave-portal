@@ -56,3 +56,9 @@ PY
 cmp "$tmp/actual.json" "$root/contracts/native-charging-client-v1.json"
 cp "$tmp/actual.json" "$root/contracts/native-charging-client-v1.json"
 sha256sum "$root/contracts/native-charging-client-v1.json"
+
+# The same freshly compiled backend is independently exercised on actual sequential modeled slots.
+python3 "$root/scripts/export-native-hems.py" "$tmp/backend" "$tmp/program" blood "$tmp/hems-actual.json"
+cmp "$tmp/hems-actual.json" "$root/contracts/native-hems-client-v1.json"
+cp "$tmp/hems-actual.json" "$root/contracts/native-hems-client-v1.json"
+sha256sum "$root/contracts/native-hems-client-v1.json"

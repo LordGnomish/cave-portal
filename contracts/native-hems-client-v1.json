@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "valid_charge_discharge",
+      "steps": [
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 2540,
+          "modeled_soc_upper_wh": 2671,
+          "status": 3
+        },
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 1872,
+          "modeled_soc_upper_wh": 2039,
+          "status": 3
+        }
+      ],
+      "write_policy": "deny_all"
+    },
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "reserve_breach_cannot_be_rescued",
+      "steps": [
+        {
+          "status": 2
+        }
+      ],
+      "write_policy": "deny_all"
+    },
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "mid_horizon_grid_loss",
+      "steps": [
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 2540,
+          "modeled_soc_upper_wh": 2671,
+          "status": 3
+        },
+        {
+          "status": 1
+        }
+      ],
+      "write_policy": "deny_all"
+    },
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "later_phase_envelope",
+      "steps": [
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 2540,
+          "modeled_soc_upper_wh": 2671,
+          "status": 3
+        },
+        {
+          "status": 2
+        }
+      ],
+      "write_policy": "deny_all"
+    },
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "manual_hold",
+      "steps": [
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 2540,
+          "modeled_soc_upper_wh": 2671,
+          "status": 3
+        },
+        {
+          "status": 1
+        }
+      ],
+      "write_policy": "deny_all"
+    },
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "stale_observation",
+      "steps": [
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 2540,
+          "modeled_soc_upper_wh": 2671,
+          "status": 3
+        },
+        {
+          "status": 1
+        }
+      ],
+      "write_policy": "deny_all"
+    },
+    {
+      "commands": [],
+      "mode": "synthetic_hems_shadow",
+      "read_only": true,
+      "scenario": "writer_loss",
+      "steps": [
+        {
+          "modeled_phase_current_upper_ma": [
+            1757,
+            3479,
+            5218
+          ],
+          "modeled_soc_lower_wh": 2540,
+          "modeled_soc_upper_wh": 2671,
+          "status": 3
+        },
+        {
+          "status": 1
+        }
+      ],
+      "write_policy": "deny_all"
+    }
+  ],
+  "contract": "native-hems-client-v1"
+}

@@ -16,6 +16,7 @@
   <nav aria-label="View mode">
     <a href="/twin/">Digital twin</a>
     <a href="/charging/">Charging</a>
+    <a href="/energy/">Energy plan</a>
     <button aria-pressed={selected === 'room'} onclick={() => selected='room'}>Room</button>
     <button aria-pressed={selected === 'home'} onclick={() => selected='home'}>Home</button>
   </nav>
