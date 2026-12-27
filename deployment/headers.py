@@ -10,14 +10,13 @@ def sha(value):
 class Page(html.parser.HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=False)
-        self.scripts=[]; self.styles=[]; self.active=False; self.refs=[]
+        self.scripts=[]; self.active=False; self.refs=[]; self.wrapper_count=0
     def handle_starttag(self,tag,attrs):
         if len(attrs)!=len(dict(attrs)):raise ValueError("duplicate HTML attribute")
         a=dict(attrs)
         if any(k.startswith("on") for k in a):raise ValueError("inline event handler")
-        if "style" in a:
-            if a["style"]!="display:contents":raise ValueError("unreviewed style attribute")
-            self.styles.append(a["style"])
+        if "style" in a:raise ValueError("inline style attribute forbidden")
+        if tag=="div" and a.get("class")=="cave-root":self.wrapper_count+=1
         if tag in {"base","iframe","frame","object","embed"}:raise ValueError("unsupported active element")
         if tag=="style":raise ValueError("unreviewed inline style block")
         if tag=="script":
@@ -43,7 +42,7 @@ def build_contract(root):
     body=(root/"index.html").read_bytes()
     if b"\r" in body:raise ValueError("review non-LF HTML normalization")
     page=Page();page.feed(body.decode("utf-8"));page.close()
-    if page.active or len(page.scripts)!=1 or page.styles!=["display:contents"]:raise ValueError("review changed Svelte hydration layout")
+    if page.active or len(page.scripts)!=1 or page.wrapper_count!=1:raise ValueError("review changed Svelte hydration layout")
     # Hash only the single reviewed build-generated Svelte hydration block.
     # This is integrity authorization, not a substitute for source review/SAST.
     script=page.scripts[0]
@@ -51,7 +50,7 @@ def build_contract(root):
     for value in page.refs:
         if not isinstance(value,str) or not re.fullmatch(r"\./_app/immutable/[a-zA-Z0-9_./-]+\.(?:js|css)",value) or ".." in value.split("/"):raise ValueError("unexpected static resource")
         if not (root/value).is_file():raise ValueError("missing referenced asset")
-    csp="; ".join(["default-src 'none'","script-src 'self' "+sha(script),"script-src-attr 'none'","style-src 'self'","style-src-attr 'unsafe-hashes' "+sha(page.styles[0]),"img-src 'self'","font-src 'self'","connect-src 'self'","object-src 'none'","base-uri 'none'","frame-ancestors 'none'","frame-src 'none'","form-action 'none'"])
+    csp="; ".join(["default-src 'none'","script-src 'self' "+sha(script),"script-src-attr 'none'","style-src 'self'","style-src-attr 'none'","img-src 'self'","font-src 'self'","connect-src 'self'","object-src 'none'","base-uri 'none'","frame-ancestors 'none'","frame-src 'none'","form-action 'none'"])
     return {"schema":1,"scope":"static-local-deployment-proposal","index_sha256":hashlib.sha256(body).hexdigest(),"headers":{"Content-Security-Policy":csp,"X-Frame-Options":"DENY","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Permissions-Policy":"camera=(), microphone=(), geolocation=()"},"server_banner":"absent"}
 
 def render_caddy(contract,proxy=False):

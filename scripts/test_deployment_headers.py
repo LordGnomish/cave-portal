@@ -1,22 +1,24 @@
 import importlib.util, tempfile, unittest
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('cave_headers',Path(__file__).resolve().parents[1]/'deployment/headers.py');h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
-GOOD='<html><head><link href="./_app/immutable/entry/start.js" rel="modulepreload"></head><body><div style="display:contents"><script>__sveltekit_aaa = {}; const element = document.currentScript.parentElement; kit.start(app,element);</script></div></body></html>'
+GOOD='<html><head><link href="./_app/immutable/entry/start.js" rel="modulepreload"></head><body><div class="cave-root"><script>__sveltekit_aaa = {}; const element = document.currentScript.parentElement; kit.start(app,element);</script></div></body></html>'
 class Contract(unittest.TestCase):
  def setUp(self):
     self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);p=self.root/'_app/immutable/entry/start.js';p.parent.mkdir(parents=True);p.write_text('export const start=1;');(self.root/'index.html').write_text(GOOD)
  def tearDown(self):self.tmp.cleanup()
  def replace(self,original,new): (self.root/'index.html').write_text(GOOD.replace(original,new))
  def test_valid(self):
-    d=h.build_contract(self.root);self.assertEqual(d['headers']['X-Frame-Options'],'DENY');self.assertEqual(d['server_banner'],'absent');self.assertNotIn("'unsafe-inline'",d['headers']['Content-Security-Policy']);self.assertIn(h.sha('display:contents'),d['headers']['Content-Security-Policy']);self.assertIn('        -Server',h.render_caddy(d))
+    d=h.build_contract(self.root);self.assertEqual(d['headers']['X-Frame-Options'],'DENY');self.assertEqual(d['server_banner'],'absent');self.assertNotIn("'unsafe-inline'",d['headers']['Content-Security-Policy']);self.assertIn("style-src-attr 'none'",d['headers']['Content-Security-Policy']);self.assertNotIn("'unsafe-hashes'",d['headers']['Content-Security-Policy']);self.assertIn('        -Server',h.render_caddy(d))
  def test_script_hash_changed(self):
     old=h.build_contract(self.root);self.replace('kit.start(app,element)','kit.start(other,element)');self.assertNotEqual(old['headers']['Content-Security-Policy'],h.build_contract(self.root)['headers']['Content-Security-Policy'])
  def test_second_script(self):
     self.replace('</body>','<script>alert(1)</script></body>');self.assertRaises(ValueError,h.build_contract,self.root)
  def test_unknown_style(self):
-    self.replace('display:contents','color:red');self.assertRaises(ValueError,h.build_contract,self.root)
+    self.replace('class="cave-root"','class="cave-root" style="display:contents"');self.assertRaises(ValueError,h.build_contract,self.root)
+ def test_missing_wrapper(self):
+    self.replace('class="cave-root"','class="wrong-wrapper"');self.assertRaises(ValueError,h.build_contract,self.root)
  def test_event(self):
-    self.replace('<div style','<div onclick="x()" style');self.assertRaises(ValueError,h.build_contract,self.root)
+    self.replace('<div class','<div onclick="x()" class');self.assertRaises(ValueError,h.build_contract,self.root)
  def test_external(self):
     self.replace('./_app/immutable/entry/start.js','https://example.invalid/start.js');self.assertRaises(ValueError,h.build_contract,self.root)
  def test_new_page(self):

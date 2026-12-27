@@ -7,7 +7,12 @@ try {
   page.on('pageerror', e=>errors.push(String(e)));
   await page.addInitScript(()=>{
     window.caveCspViolations=[];
-    document.addEventListener('securitypolicyviolation', e=>window.caveCspViolations.push(e.violatedDirective));
+    document.addEventListener('securitypolicyviolation', e=>window.caveCspViolations.push({
+      directive:e.violatedDirective,
+      blockedKind:e.blockedURI==='inline'?'inline':e.blockedURI==='eval'?'eval':'other',
+      sourcePath:e.sourceFile?.startsWith(location.origin)?new URL(e.sourceFile).pathname:'other',
+      line:e.lineNumber,column:e.columnNumber,targetTag:e.target?.tagName??'unknown'
+    }));
   });
   await page.route('**/*',route=>{
     if(new URL(route.request().url()).origin!==origin){blocked.push(route.request().url());return route.abort();}
@@ -15,7 +20,8 @@ try {
   });
   await page.goto(origin+'/',{waitUntil:'networkidle'});
   await expect(page.getByText('ROOM MODE',{exact:true})).toBeVisible();
-  await expect(page.locator('body > div').first()).toHaveCSS('display','contents');
+  await expect(page.locator('body > div.cave-root')).toHaveCSS('display','contents');
+  await expect(page.locator('[style]')).toHaveCount(0);
   await page.getByRole('button',{name:'Home',exact:true}).click();
   await expect(page.getByText('HOME MODE',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Room',exact:true}).click();
