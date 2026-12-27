@@ -1,9 +1,10 @@
 <script lang="ts">
- import {chargingModel} from '#lib/charging.ts';
+ import {chargingBundle} from '#lib/charging.ts';
  import bundle from '../../../contracts/native-charging-client-v1.json';
  const labels=['Nominal','Idle zero limit','Unverified charger','Valid zero SOC','Missing SOC','Expired SOC','Wrong Tesla source','Charger fault','Both unknown'];
  let scenario=$state(0);
- const model=$derived(chargingModel(bundle.cases[scenario]));
+ const models=chargingBundle(bundle);
+ const model=$derived(models?.[scenario]??null);
 </script>
 <svelte:head><title>Cave Charging — local demo</title></svelte:head>
 <main>
