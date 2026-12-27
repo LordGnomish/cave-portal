@@ -26,6 +26,7 @@
   <footer>Read-only fixture · fixed research evaluation clock · no command or cloud dependency at runtime.</footer>
 </div>
 <style>
+  :global(.cave-root){display:contents}
   :global(body){margin:0;background:#F6F6F3;color:#202720;font:16px/1.5 system-ui,sans-serif}
   .shell{max-width:65rem;margin:auto;padding:clamp(1rem,3vw,2.5rem)}
   .top h1{color:#3F6E58;margin:0;font-size:2rem}.top p{margin:0 0 1.5rem;color:#59625b}

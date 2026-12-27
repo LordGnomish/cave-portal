@@ -1,0 +1,281 @@
+name: Cave security evidence
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cave-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  policy-tests:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_security_gate.py' -v
+      - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_deployment_headers.py' -v
+      - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_zap_gate.py' -v
+  secrets:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pinned Gitleaks history and worktree (redacted)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+          docker pull "$image"
+          run_scanner() {
+            docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+              --pids-limit 128 --memory 1g -e HOME=/tmp -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+              --tmpfs /tmp:rw,nosuid,nodev,size=128m -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo "$image" "$@"
+          }
+          run_scanner version
+          run_scan() { run_scanner "$@" --redact=100 --no-banner /repo; }
+          set +e
+          run_scan git --log-opts='--all'
+          history=$?
+          run_scan dir
+          worktree=$?
+          set -e
+          printf 'history_exit=%s\nworktree_exit=%s\n' "$history" "$worktree"
+          test "$history" -eq 0 && test "$worktree" -eq 0
+  first-party-license:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -I scripts/security_gate.py license . "$RUNNER_TEMP/first-party-license.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: first-party-license-${{ github.sha }}
+          path: ${{ runner.temp }}/first-party-license.json
+          if-no-files-found: warn
+          retention-days: 7
+  sast:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify supported TS/JS source present
+        run: test -n "$(find src -type f \( -name '*.ts' -o -name '*.js' \) -print -quit)"
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          category: /language:javascript-typescript
+          output: ${{ runner.temp }}/codeql
+      - name: Fail on security findings or missing SARIF
+        run: python3 -I scripts/security_gate.py sarif "$RUNNER_TEMP/codeql" "$RUNNER_TEMP/codeql-verdict.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: codeql-verdict-${{ github.sha }}
+          path: ${{ runner.temp }}/codeql-verdict.json
+          if-no-files-found: warn
+          retention-days: 7
+  build-and-sca:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    outputs:
+      fixture_artifact_id: ${{ steps.fixture_upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Locked dependency identity, integrity and license inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cave-evidence"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/cave-evidence/source.txt"
+          node --version | tee "$RUNNER_TEMP/cave-evidence/node.txt"
+          npm --version | tee "$RUNNER_TEMP/cave-evidence/npm.txt"
+          sha256sum package-lock.json | tee "$RUNNER_TEMP/cave-evidence/lock.sha256"
+          python3 -I scripts/security_gate.py lock package-lock.json "$RUNNER_TEMP/cave-evidence/dependencies.json"
+      - name: Locked SCA and source CycloneDX SBOM
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/cave-evidence"
+          npm audit --package-lock-only --audit-level=high --json > "$evidence/npm-audit.json"
+          python3 -I scripts/security_gate.py make-sbom package-lock.json "$evidence/source-lock.cdx.json"
+          python3 -I scripts/security_gate.py sbom package-lock.json "$evidence/sbom-verdict.json" --sbom "$evidence/source-lock.cdx.json"
+      - name: Independent Syft source lock SBOM (including development and optional dependencies)
+        env:
+          SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES: "true"
+          SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES: "false"
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/cave-evidence/syft-source.cdx.json
+          syft-version: v1.58.0
+          upload-artifact: "false"
+          upload-release-assets: "false"
+          dependency-snapshot: "false"
+      - name: Check that Syft covered locked package identities
+        run: python3 -I scripts/security_gate.py sbom package-lock.json "$RUNNER_TEMP/cave-evidence/syft-verdict.json" --sbom "$RUNNER_TEMP/cave-evidence/syft-source.cdx.json"
+      - name: Build actual static public research fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          test -s build/index.html
+          evidence="$RUNNER_TEMP/cave-evidence"
+          python3 -I deployment/headers.py generate build "$evidence/headers.json" --caddy "$evidence/Caddyfile" --caddy-proxy "$evidence/Caddyfile.proxy"
+          tar -czf "$evidence/portal-fixture.tar.gz" -C build .
+          cd "$evidence"
+          sha256sum portal-fixture.tar.gz source-lock.cdx.json headers.json Caddyfile Caddyfile.proxy > artifact.sha256
+      - name: Validate built-asset CSP and actual browser hydration (not DAST)
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/cave-evidence"
+          npm exec -- playwright install --with-deps chromium
+          python3 -I deployment/headers.py serve build "$evidence/headers.json" > "$RUNNER_TEMP/cave-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if python3 -I deployment/headers.py verify build "$evidence/headers.json" > "$evidence/header-validation.json" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          python3 -I deployment/headers.py verify build "$evidence/headers.json" > "$evidence/header-validation.json"
+          node scripts/test_csp_browser.mjs | tee "$evidence/browser-csp.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: fixture_upload
+        if: always()
+        with:
+          name: portal-security-evidence-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cave-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  passive-dast:
+    needs: build-and-sca
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require exact successful producer artifact ID
+        shell: bash
+        env:
+          FIXTURE_ARTIFACT_ID: ${{ needs['build-and-sca'].outputs.fixture_artifact_id }}
+        run: '[[ "$FIXTURE_ARTIFACT_ID" =~ ^[0-9]+$ ]]'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs['build-and-sca'].outputs.fixture_artifact_id }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/portal-input
+      - name: OWASP ZAP passive scan, local synthetic HTTP only
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ghcr.io/zaproxy/zaproxy@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
+          test -s "$RUNNER_TEMP/portal-input/portal-fixture.tar.gz"
+          test "$(cat "$RUNNER_TEMP/portal-input/source.txt")" = "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/portal-input"; sha256sum --check artifact.sha256)
+          mkdir -p "$RUNNER_TEMP/zap-report"
+          chmod 0777 "$RUNNER_TEMP/zap-report"
+          docker pull "$image"
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            -v "$RUNNER_TEMP/portal-input/portal-fixture.tar.gz:/input/portal.tar.gz:ro" \
+            -v "$RUNNER_TEMP/portal-input/headers.json:/input/headers.json:ro" \
+            -v "$GITHUB_WORKSPACE/deployment/headers.py:/input/headers.py:ro" \
+            -v "$RUNNER_TEMP/zap-report:/zap/wrk:rw" --entrypoint bash "$image" -c '
+              set -euo pipefail
+              mkdir /tmp/cave-fixture
+              tar -xzf /input/portal.tar.gz -C /tmp/cave-fixture
+              python3 -I /input/headers.py serve /tmp/cave-fixture /input/headers.json >/tmp/http.log 2>&1 &
+              pid=$!
+              trap "kill $pid 2>/dev/null || true" EXIT
+              for i in $(seq 1 30); do
+                if python3 -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:4173/\", timeout=1).read(32)"; then break; fi
+                sleep 1
+              done
+              python3 -c "import urllib.request; assert urllib.request.urlopen(\"http://127.0.0.1:4173/\",timeout=2).status==200"
+              python3 -I /input/headers.py verify /tmp/cave-fixture /input/headers.json > /zap/wrk/header-validation.json
+              cd /zap/wrk
+              # Separate scanner requests from readiness and header verification requests.
+              header_log_lines=$(wc -l < /tmp/http.log)
+              cp /tmp/http.log /zap/wrk/header-access.log
+              set +e
+              zap-baseline.py -t http://127.0.0.1:4173/ -m 1 -J zap.json -r zap.html -z "-silent -config callhome.tel.enabled=false -config start.checkForUpdates=false" 2>&1 | tee /zap/wrk/zap-console.log
+              scan_status=( "${PIPESTATUS[@]}" )
+              set -e
+              printf "%s\n" "${scan_status[0]}" > /zap/wrk/zap-exit-code.txt
+              test "${scan_status[1]}" -eq 0
+              cp /tmp/http.log /zap/wrk/http-access.log
+              tail -n "+$((header_log_lines + 1))" /tmp/http.log > /zap/wrk/http-scan-access.log
+              if [ -f "$HOME/.ZAP/zap.log" ]; then cp "$HOME/.ZAP/zap.log" /zap/wrk/zap-home.log; fi
+              if [ -f "$HOME/.ZAP_D/zap.log" ]; then cp "$HOME/.ZAP_D/zap.log" /zap/wrk/zap-dev-home.log; fi
+              if [ -f /zap/zap.out ]; then cp /zap/zap.out /zap/wrk/zap-process.log; fi
+              if [ -f /home/zap/zap_out.json ]; then cp /home/zap/zap_out.json /zap/wrk/zap-auto-summary.json; fi
+            '
+          test -s "$RUNNER_TEMP/zap-report/zap.json"
+          python3 -I scripts/zap_gate.py "$RUNNER_TEMP/zap-report"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: passive-zap-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/zap-report/
+          if-no-files-found: warn
+          retention-days: 7
+  attest-main-fixture:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [policy-tests, secrets, first-party-license, sast, build-and-sca, passive-dast]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Require exact successful producer artifact ID
+        shell: bash
+        env:
+          FIXTURE_ARTIFACT_ID: ${{ needs['build-and-sca'].outputs.fixture_artifact_id }}
+        run: '[[ "$FIXTURE_ARTIFACT_ID" =~ ^[0-9]+$ ]]'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs['build-and-sca'].outputs.fixture_artifact_id }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/portal-input
+      - run: cd "$RUNNER_TEMP/portal-input" && test "$(cat source.txt)" = "$GITHUB_SHA" && sha256sum --check artifact.sha256
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/portal-input/portal-fixture.tar.gz
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/portal-input/portal-fixture.tar.gz
+          sbom-path: ${{ runner.temp }}/portal-input/source-lock.cdx.json
