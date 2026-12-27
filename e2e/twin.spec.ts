@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+test('local twin geometry, import, reject, reset, no external traffic',async({page,context})=>{
+  const unexpected:string[]=[];const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin==='http://127.0.0.1:4173')return route.continue();
+    unexpected.push(url.origin);return route.abort();
+  });
+  await page.goto('/twin/');
+  await expect(page.getByRole('heading',{name:'Digital twin'})).toBeVisible();
+  await page.getByRole('button',{name:'Example room Alpha',exact:true}).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading',{name:'Example room Alpha'})).toBeVisible();
+  await expect(page.getByText('l1.alpha',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Whole home · 3D schematic'}).click();
+  await expect(page.getByRole('button',{name:'Example room Gamma'})).toBeVisible();
+  const file=page.locator('input[type=file]');
+  const data=JSON.parse(readFileSync('contracts/twin-v1.synthetic.json','utf8'));
+  data.levels[0].rooms[0].label='Imported fictional room';
+  await file.setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await expect(page.getByText('Local model · held in memory only')).toBeVisible();
+  await page.getByRole('button',{name:'Imported fictional room'}).click();
+  await expect(page.getByRole('heading',{name:'Imported fictional room'})).toBeVisible();
+  await file.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"schemaVersion":2}')});
+  await expect(page.getByRole('alert')).toContainText('Model rejected');
+  await expect(page.getByRole('heading',{name:'Imported fictional room'})).toBeVisible();
+  await page.getByRole('button',{name:'Reset to demo'}).click();
+  await expect(page.getByText('Synthetic demonstration · no real residence')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Example room Alpha'})).toBeVisible();
+  expect(unexpected).toEqual([]);expect(errors).toEqual([]);
+});

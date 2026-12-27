@@ -14,6 +14,7 @@
 <div class="shell">
   <header class="top"><h1>Cave</h1><p>Synthetic native fixture replay · no live device connection</p></header>
   <nav aria-label="View mode">
+    <a href="/twin/">Digital twin</a>
     <button aria-pressed={selected === 'room'} onclick={() => selected='room'}>Room</button>
     <button aria-pressed={selected === 'home'} onclick={() => selected='home'}>Home</button>
   </nav>
@@ -34,3 +35,4 @@
   .picker{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin-bottom:1.5rem}
   footer{color:#59625b;margin-top:1.5rem;font-size:.85rem}
 </style>
+
