@@ -22,6 +22,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends libjansson-dev
           bash scripts/native-room-e2e.sh
+          bash scripts/native-charging-e2e.sh
       - name: Shared synthetic fixture checks
         run: python3 contracts/reference.py
       - name: Reproducible locked build and tests

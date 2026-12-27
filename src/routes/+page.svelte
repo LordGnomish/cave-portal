@@ -15,6 +15,7 @@
   <header class="top"><div class="brand"><img src="/cave-mark.svg" alt="" width="44" height="44"/><h1>Cave</h1></div><p>Synthetic native fixture replay · no live device connection</p></header>
   <nav aria-label="View mode">
     <a href="/twin/">Digital twin</a>
+    <a href="/charging/">Charging</a>
     <button aria-pressed={selected === 'room'} onclick={() => selected='room'}>Room</button>
     <button aria-pressed={selected === 'home'} onclick={() => selected='home'}>Home</button>
   </nav>
