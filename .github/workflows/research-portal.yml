@@ -17,6 +17,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Compile independent Blood backend and refresh exact native room snapshots
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libjansson-dev
+          bash scripts/native-room-e2e.sh
+          bash scripts/native-charging-e2e.sh
       - name: Shared synthetic fixture checks
         run: python3 contracts/reference.py
       - name: Reproducible locked build and tests

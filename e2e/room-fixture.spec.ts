@@ -6,10 +6,13 @@ const values = [
   ['Missing','Not reported','Missing'],
   ['Unsupported','Not supported','Unsupported'],
   ['Contradictory','Value withheld','Conflicting readings'],
-  ['Expired','Not reported','Missing']
+  ['Expired','Not reported','Missing'],
+  ['Hue On','On','Measured'],
+  ['Hue Off','Off','Measured'],
+  ['Hue unknown','Not reported','Missing']
 ] as const;
 
-test('all seven native snapshots render in a real browser without external requests', async ({page,context}) => {
+test('all ten native snapshots render in a real browser without external requests', async ({page,context}) => {
   const unexpected:string[]=[];
   const errors:string[]=[];
   page.on('pageerror', e => errors.push(e.message));
@@ -28,7 +31,7 @@ test('all seven native snapshots render in a real browser without external reque
     await select.selectOption({label});
     const card=region.getByRole('listitem');
     await expect(card).toHaveCount(1);
-    await expect(card.getByText('Temperature',{exact:true})).toBeVisible();
+    await expect(card.getByText(label.startsWith('Hue ')?'Light':'Temperature',{exact:true})).toBeVisible();
     await expect(card.getByText(value,{exact:true})).toBeVisible();
     await expect(card.getByText(status,{exact:true})).toBeVisible();
     if(label==='Expired') await expect(region.getByRole('status')).toHaveText('Stale data — values may be out of date.');

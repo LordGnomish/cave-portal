@@ -1,0 +1,7 @@
+{
+ "schemaVersion":1,"units":"m","geometryConfidence":"approximate","source":"Fictional geometry for public tests only; no actual residence",
+ "levels":[
+   {"id":"l1","label":"Example floor one","footprint":[[0,0],[8,0],[8,5],[0,5]],"heightEstimateM":2.5,"rooms":[{"id":"l1.alpha","label":"Example room Alpha","polygon":[[0.2,0.2],[3.5,0.2],[3.5,4.8],[0.2,4.8]],"kind":"room","deviceBindings":[]},{"id":"l1.beta","label":"Example room Beta","polygon":[[3.7,0.2],[7.8,0.2],[7.8,4.8],[3.7,4.8]],"kind":"room","deviceBindings":[]}],"walls":[[[3.6,0.2],[3.6,2.1]],[[3.6,3],[3.6,4.8]]],"unconfirmedEdits":[]},
+   {"id":"l2","label":"Example floor two","footprint":[[0,0],[8,0],[8,5],[0,5]],"heightEstimateM":2.5,"rooms":[{"id":"l2.gamma","label":"Example room Gamma","polygon":[[0.2,0.2],[7.8,0.2],[7.8,4.8],[0.2,4.8]],"kind":"room","deviceBindings":[]}],"walls":[],"unconfirmedEdits":[[[0.2,1.5],[1.5,1.5]]]}
+ ]
+}

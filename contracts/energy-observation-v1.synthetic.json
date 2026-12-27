@@ -1,0 +1,175 @@
+{
+  "contract": "energy-observation-v1",
+  "scope": "synthetic-normalized-fixture",
+  "read_only": true,
+  "write_policy": "deny_all",
+  "commands": [],
+  "evaluation_now": "2026-01-01T12:00:00Z",
+  "scenarios": [
+    {
+      "scenario": "fresh_import",
+      "rows": [
+        {
+          "metric": "sma_grid_power",
+          "state": "measured",
+          "role": "grid",
+          "direction": "import",
+          "unit": "W",
+          "present": true,
+          "grid_present": true,
+          "grid_import_w": 120,
+          "grid_export_w": 0,
+          "capture_lower_at": "2026-01-01T11:59:30Z",
+          "observed_at": "2026-01-01T11:59:35Z",
+          "trusted": false,
+          "actionable": false
+        },
+        {
+          "metric": "idm_electrical_input",
+          "state": "measured",
+          "unit": "W",
+          "present": true,
+          "interval_present": true,
+          "lo_w": 130,
+          "hi_w": 131,
+          "capture_lower_at": "2026-01-01T11:59:57Z",
+          "observed_at": "2026-01-01T11:59:58Z",
+          "trusted": false,
+          "actionable": false
+        }
+      ]
+    },
+    {
+      "scenario": "fresh_export",
+      "rows": [
+        {
+          "metric": "sma_grid_power",
+          "state": "measured",
+          "role": "grid",
+          "direction": "export",
+          "unit": "W",
+          "present": true,
+          "grid_present": true,
+          "grid_import_w": 0,
+          "grid_export_w": 250,
+          "capture_lower_at": "2026-01-01T11:59:01Z",
+          "observed_at": "2026-01-01T11:59:10Z",
+          "trusted": false,
+          "actionable": false
+        },
+        {
+          "metric": "idm_electrical_input",
+          "state": "measured",
+          "unit": "W",
+          "present": true,
+          "interval_present": true,
+          "lo_w": 210,
+          "hi_w": 240,
+          "capture_lower_at": "2026-01-01T11:59:59Z",
+          "observed_at": "2026-01-01T12:00:00Z",
+          "trusted": false,
+          "actionable": false
+        }
+      ]
+    },
+    {
+      "scenario": "stale_unknown",
+      "rows": [
+        {
+          "metric": "sma_grid_power",
+          "state": "measured",
+          "role": "grid",
+          "direction": "import",
+          "unit": "W",
+          "present": true,
+          "grid_present": true,
+          "grid_import_w": 730,
+          "grid_export_w": 0,
+          "capture_lower_at": "2026-01-01T11:59:00Z",
+          "observed_at": "2026-01-01T11:59:59Z",
+          "trusted": false,
+          "actionable": false
+        },
+        {
+          "metric": "idm_electrical_input",
+          "state": "unknown",
+          "unit": "W",
+          "present": false,
+          "interval_present": false,
+          "lo_w": null,
+          "hi_w": null,
+          "capture_lower_at": null,
+          "observed_at": null,
+          "trusted": false,
+          "actionable": false
+        }
+      ]
+    },
+    {
+      "scenario": "measured_zero",
+      "rows": [
+        {
+          "metric": "sma_grid_power",
+          "state": "measured",
+          "role": "grid",
+          "direction": "balanced",
+          "unit": "W",
+          "present": true,
+          "grid_present": true,
+          "grid_import_w": 0,
+          "grid_export_w": 0,
+          "capture_lower_at": "2026-01-01T11:59:50Z",
+          "observed_at": "2026-01-01T11:59:51Z",
+          "trusted": false,
+          "actionable": false
+        },
+        {
+          "metric": "idm_electrical_input",
+          "state": "measured",
+          "unit": "W",
+          "present": true,
+          "interval_present": true,
+          "lo_w": 0,
+          "hi_w": 0,
+          "capture_lower_at": "2026-01-01T11:59:50Z",
+          "observed_at": "2026-01-01T11:59:51Z",
+          "trusted": false,
+          "actionable": false
+        }
+      ]
+    },
+    {
+      "scenario": "non_grid_role",
+      "rows": [
+        {
+          "metric": "sma_grid_power",
+          "state": "unsupported_role",
+          "role": "der",
+          "direction": null,
+          "unit": "W",
+          "present": false,
+          "grid_present": false,
+          "grid_import_w": null,
+          "grid_export_w": null,
+          "capture_lower_at": null,
+          "observed_at": null,
+          "trusted": false,
+          "actionable": false
+        },
+        {
+          "metric": "idm_electrical_input",
+          "state": "measured",
+          "unit": "W",
+          "present": true,
+          "interval_present": true,
+          "lo_w": 125,
+          "hi_w": 130,
+          "capture_lower_at": "2026-01-01T11:59:40Z",
+          "observed_at": "2026-01-01T11:59:41Z",
+          "trusted": false,
+          "actionable": false
+        }
+      ]
+    }
+  ]
+}

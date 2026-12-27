@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseTwin,MAX_TWIN_BYTES,area,planarProject,isometricProject} from '../src/lib/twin.ts';
+const fixture=readFileSync(new URL('../contracts/twin-v1.synthetic.json',import.meta.url),'utf8');
+const candidate=()=>JSON.parse(fixture);
+test('synthetic model, stable room ids and no bindings',()=>{let m=parseTwin(fixture)!;assert.ok(m);assert.equal(m.levels.length,2);assert.equal(m.levels.flatMap(f=>f.rooms).length,3);assert.ok(m.levels.flatMap(f=>f.rooms).every(r=>!r.deviceBindings.length));});
+test('projections finite and bounded and area positive',()=>{for(const f of parseTwin(fixture)!.levels){for(const [proj,h] of [[planarProject(f),530],[isometricProject(f),300]] as const)for(const r of f.rooms){assert.ok(area(r.polygon)>0);for(const p of r.polygon){const [x,y]=proj(p);assert.ok(x>=0&&x<=820&&y>=0&&y<=h)}}}});
+test('reject malformed raw, byte cap and wrong version',()=>{assert.equal(parseTwin('{'),null);assert.equal(parseTwin(' '.repeat(MAX_TWIN_BYTES+1)),null);let m=candidate();m.schemaVersion=2;assert.equal(parseTwin(JSON.stringify(m)),null)});
+test('reject duplicate room and floor, ambiguous binding, wrong floor prefix',()=>{let m=candidate();m.levels.push(m.levels[0]);assert.equal(parseTwin(JSON.stringify(m)),null);m=candidate();m.levels[0].rooms.push(m.levels[0].rooms[0]);assert.equal(parseTwin(JSON.stringify(m)),null);m=candidate();m.levels[0].rooms[0].deviceBindings=['id','id'];assert.equal(parseTwin(JSON.stringify(m)),null);m=candidate();m.levels[0].rooms[0].id='other.a';assert.equal(parseTwin(JSON.stringify(m)),null)});
+test('reject degenerate or out of bounds geometry, extra properties and command payload',()=>{for(const change of [m=>m.levels[0].rooms[0].polygon=[[0,0],[0,0],[0,0]],m=>m.levels[0].footprint[0]=[501,0],m=>m.levels[0].rooms[0].label='<bad>\u0000',m=>m.levels[0].rooms[0].command='on',m=>m.levels[0].heightEstimateM=0]){let m=candidate();change(m);assert.equal(parseTwin(JSON.stringify(m)),null)}});
