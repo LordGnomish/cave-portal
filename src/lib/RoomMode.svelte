@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {type RoomModeViewModel, valueText, statusText, bannerText} from '$lib/presenter';
+  import {type RoomModeViewModel, valueText, statusText, bannerText} from '#lib/presenter.ts';
   let {vm}: {vm: RoomModeViewModel} = $props();
   const banner = $derived(bannerText(vm.freshness));
 </script>

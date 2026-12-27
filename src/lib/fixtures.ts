@@ -1,4 +1,4 @@
-import type { RoomModeViewModel } from './presenter';
+import type { RoomModeViewModel } from './presenter.ts';
 export const fixtures: Record<string,RoomModeViewModel> = {
   room: {mode:'room',label:'Living room (demo)',freshness:'fresh',capabilities:[
     {id:'temperature',label:'Temperature',displayValue:'21.5 °C',availability:'measured'},

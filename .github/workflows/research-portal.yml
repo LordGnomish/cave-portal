@@ -6,6 +6,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: portal-research-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   demo:
     runs-on: ubuntu-26.04

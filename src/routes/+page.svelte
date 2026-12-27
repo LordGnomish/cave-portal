@@ -1,6 +1,6 @@
 <script lang="ts">
-  import RoomMode from '$lib/RoomMode.svelte';
-  import {fixtures} from '$lib/fixtures';
+  import RoomMode from '#lib/RoomMode.svelte';
+  import {fixtures} from '#lib/fixtures.ts';
   let selected = $state('room');
 </script>
 <svelte:head><title>Cave Portal — local demo</title><meta name="description" content="Read-only synthetic Cave dashboard"/></svelte:head>
