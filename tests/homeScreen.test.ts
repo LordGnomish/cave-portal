@@ -88,6 +88,16 @@ test('a room without a name: what is in it stands at the end, with the name that
   assert.deepEqual(rooms.map(({id, name, things}) => [id, name, things[0].name]), [[null, 'No name yet', 'Ceiling']]);
 });
 
+test('in a home that is not good nothing is new, also when a thing still says so: no word of now comes out', () => {
+  const {things} = shownIn('One lamp');
+  for (const [state, sentence] of [['lost', '1 lamp was on'], ['nothing', 'No word from 1 lamp']]) {
+    const {underline, rooms: [room]} = homeScreen({state, things} as any, names.kitchen, words.en);
+    const [lamp] = room.things;
+    assert.deepEqual([room.sentence, room.brightness, underline, lamp.sentence, lamp.sure, room.air],
+      [sentence, 0, '', 'A moment ago it was on.', false, 'A moment ago it was 21.5°, 45% humidity, CO2 612.']);
+  }
+});
+
 test('a rule for counting that nobody knows today takes the form other', () => {
   const later = {...words.en, numbers: {...words.en.numbers, counting: 'one-few-many'}};
   assert.equal(homeScreen(shownIn('One lamp'), null, later).headline, '1 lamps are on');

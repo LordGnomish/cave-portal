@@ -184,12 +184,13 @@ test('a line that is silent for 30 seconds without an end is opened anew', async
   await home.pass(10000);
   await home.hears('here');
   await home.pass(10000);
-  home.watch.askNow(); // after this one the next question comes by itself at 50
-  await home.hears('surprise', 'constructor', 'Changed', ''); // nobody knows these words: they are nothing
+  await home.hears('surprise', 'constructor', 'Changed', ''); // nobody knows these words: the line is alive, and that is all
+  await home.pass(10000);
+  home.watch.askNow(); // after this one the next question comes by itself at 60
   await home.pass(20000);
-  assert.deepEqual([home.asked('values'), home.left()], [[0, 10, 20, 40], [3]]);
+  assert.deepEqual([home.asked('values'), home.left()], [[0, 10, 30, 50], [3]]);
   await home.pass(195000);
-  assert.deepEqual(home.asked('changes'), [0, 41, 73, 107, 145, 190, 235]); // it waits as after any other end
+  assert.deepEqual(home.asked('changes'), [0, 51, 83, 117, 155, 200, 245]); // it waits as after any other end
 });
 
 test('the line ends or breaks: it asks once, and opens it again after 1, 2, 4, 8, 15, 15 seconds', async () => {
@@ -308,8 +309,16 @@ test('a 401 for the names while a question for the values is open: the end, no t
   await home.staysOver();
 });
 
+test('a no in the place of the line ends everything at that moment, also while it only waits for the next question', async () => {
+  const home = await testHome({values: NOBODY, names: NAMES});
+  await home.comes('changes', {status: 401});
+  assert.deepEqual([home.last(), home.left()], [{shown: {state: 'signed_out', things: []}, names: null}, [0]]);
+});
+
 test('a no for a question that was given up ends everything at once, whatever is on its way or waits', async () => {
-  for (const [answer, open] of [[NOBODY, ['values']], [undefined, ['values', 'names', 'values']]] as const) {
+  for (const [answer, open, no, state] of [
+    [NOBODY, ['values'], 403, 'not_allowed'], [undefined, ['values', 'names', 'values'], 401, 'signed_out'],
+  ] as const) {
     const home = await testHome({names: answer});
     home.answers.values = answer;
     home.watch.askNow();
@@ -317,9 +326,10 @@ test('a no for a question that was given up ends everything at once, whatever is
     await home.comes('values', LAMP); // where it is still waited for, it lets a third question out. The first one stays
     assert.deepEqual(home.left(), [5, ...open]);
     const before = home.told.length;
-    home.questions[0].comes(403);
+    home.questions[0].comes(no);
     await home.settle();
-    const last = {shown: {state: 'not_allowed', things: []}, names: null};
+    await home.comes('values', LAMP); // the newer one is answered well afterwards, and that changes nothing
+    const last = {shown: {state, things: []}, names: null};
     assert.deepEqual([home.told.slice(before), home.left()], [[last], [0]]);
     await home.staysOver();
   }

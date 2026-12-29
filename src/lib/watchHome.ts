@@ -18,7 +18,7 @@
 // The names are asked for at the start and after a pause, after the same times when they were lost, and once a minute
 // as long as a thing has none.
 import {askNames, askValues, type Tools} from './askHome.ts';
-import {called, HomeClient, type Names, type Shown} from './home.ts';
+import {called, HomeClient, type Answer, type Names, type Shown} from './home.ts';
 
 const LINE = '/api/home/v2/changes';
 const SECOND = 1000;
@@ -32,8 +32,8 @@ export type WatchTools = Omit<Tools, 'wait'> & {
   // Acts again and again. Gives back what ends it.
   every: (milliseconds: number, act: () => void) => () => void;
   // Opens the line. hears gets the name of each word on it, and null when the line has ended or broken. Gives back
-  // what closes it.
-  listen: (address: string, hears: (word: string | null) => void) => () => void;
+  // what closes it. When an answer came in the place of a line, hears gets that one, because it may be a no.
+  listen: (address: string, hears: (word: string | null | Answer) => void) => () => void;
 };
 export type Told = {shown: Shown; names: Names | null};
 
@@ -121,10 +121,13 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
   }
 
   // The line says only when to ask. Whatever else comes with a word is not looked at.
-  function hears(word: string | null) {
-    if (word === null) return lineEnds();
-    if (word !== 'changed' && word !== 'here') return;
+  function hears(word: string | null | Answer) {
+    if (typeof word !== 'string') {
+      if (word) client.hearsNames('', word); // a no ends the client here as well, and no names can be in there
+      return client.isOver ? hearsNo() : lineEnds();
+    }
     startTimer('line', HALF_MINUTE, lineEnds);
+    if (word !== 'changed' && word !== 'here') return; // the line is alive, and that is all
     if (!isNewLine) lostLines = 0; // a line that always ends after its first word is not well
     if (word === 'changed' || isNewLine) wish();
     isNewLine = false;

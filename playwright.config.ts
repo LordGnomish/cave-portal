@@ -14,7 +14,7 @@ export default defineConfig({
     video: 'off'
   },
   webServer: {
-    command: 'python3 -m http.server 4173 --bind 127.0.0.1 --directory build',
+    command: 'python3 -I deployment/headers.py generate build build/headers.json && python3 -I deployment/headers.py serve build build/headers.json',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
     timeout: 15000
