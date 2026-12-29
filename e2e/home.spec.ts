@@ -17,7 +17,7 @@ test.beforeAll(() => {
 });
 
 // Opens the page, in which time stands still. What the browser does not like stands in home.wrong.
-async function visit(page: Page, address: string, answers = inventedHome(KITCHEN)) {
+async function visit(page: Page, address: string, answers = inventedHome(KITCHEN).fetcher) {
   const home = {answers, wrong: [] as string[]};
   page.on('console', (message) => message.type() === 'error' && home.wrong.push(message.text()));
   page.on('pageerror', ({message}) => home.wrong.push(message));
@@ -101,7 +101,7 @@ for (const [name, house] of [
   ['a home with none', []],
 ] as [string, Room[]][]) {
   test(`${name}: nothing overlaps and nothing is cut off, also with letters twice as large`, async ({page}) => {
-    await visit(page, '/home', inventedHome(house));
+    await visit(page, '/home', inventedHome(house).fetcher);
     await expect(page.locator('h1, .tile, .bar')).toHaveCount(1 + house.length + house.flatMap(([, , lamps]) => lamps).length);
     for (const address of ['', '#room-1']) for (const width of [320, 390, 1280]) for (const letters of ['100%', '200%']) {
       await page.setViewportSize({width, height: 800});
@@ -116,7 +116,7 @@ for (const [name, house] of [
 }
 
 test('a name with <b> in it is shown as it is', async ({page}) => {
-  await visit(page, '/home#room-1', inventedHome([['<b>Kitchen</b>', null, [['<i>Ceiling</i>', true, 72]]]]));
+  await visit(page, '/home#room-1', inventedHome([['<b>Kitchen</b>', null, [['<i>Ceiling</i>', true, 72]]]]).fetcher);
   await expect(page.getByText('<b>Kitchen</b>')).toHaveCount(3); // under the headline, on the tile and in the room
   await expect(page.getByText('<i>Ceiling</i>')).toBeVisible();
 });
@@ -143,15 +143,15 @@ test('nobody answers at /api: there is no word from the home yet, no room and no
 test('signed out while a room is open: no room, no name and no value is left', async ({page}) => {
   const home = await visit(page, '/home#room-1');
   await expect(page.getByText('75%')).toBeVisible();
-  await page.clock.fastForward(4999);
+  await page.clock.fastForward(999);
   await page.evaluate(() => fetch('/home')); // what was asked before this has its answer
   home.answers = async () => new Response(null, {status: 401});
-  await page.clock.fastForward(1); // now it is asked again, and not before
+  await page.clock.fastForward(1); // now the line is opened again, so it is asked again, and not before
   await expect(page.getByRole('status')).toContainText('You are signed out');
   expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Stove|Sink|Shelf|Door|lamp|%|°|--level/i);
 });
 test('the home is lost when somebody comes back to the page: everything looks old, and nothing has light', async ({page}) => {
-  const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]));
+  const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]).fetcher);
   await expect(page.getByText('75%')).toBeVisible();
   home.answers = () => new Promise(() => {}); // the question stays open
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -159,14 +159,14 @@ test('the home is lost when somebody comes back to the page: everything looks ol
   await expect(page.locator('.card:not(.unsure), .light')).toHaveCount(0);
 });
 test('the names come later than the values: the rooms get them, and nothing jumps back to the start', async ({page}) => {
-  const answers = inventedHome(KITCHEN);
+  const answers = inventedHome(KITCHEN).fetcher;
   const home = await visit(page, '/home#room-1', async (address, init) =>
     address.includes('/names') ? new Response(null, {status: 502}) : answers(address, init));
   await page.getByRole('link', {name: 'No name yet'}).click();
   await expect(page.getByText('It does not answer.')).toBeVisible();
   await page.goBack();
   home.answers = answers;
-  await page.clock.fastForward(5000);
+  await page.clock.fastForward(1000);
   await expect(page.getByRole('heading', {name: 'Kitchen'})).toBeVisible();
   await expect(page.getByRole('link', {name: 'Kitchen'})).toBeFocused(); // still the tile that had no name
   await expect(page.getByRole('status')).toBeEmpty();

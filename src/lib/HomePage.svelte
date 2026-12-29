@@ -1,19 +1,13 @@
-<script lang="ts" module>
-  import type {Told} from './watchHome.ts';
-  // It asks the home again and again, and tells what came. Which tools it needs is its own matter: they are only handed on.
-  export type KeepAsking<Tools> = (site: string, room: string | null, tools: Tools, tell: (told: Told) => void) =>
-    {askNow: () => void; wasAway: () => void; stop: () => void};
-</script>
-
-<script lang="ts" generics="Tools">
-  import {onMount, tick} from 'svelte';
+<script lang="ts">
+  import {onDestroy, tick} from 'svelte';
   import words from '../../contracts/home-words.json';
+  import {browserTools} from './browserTools.ts';
   import {homeScreen, type Room} from './homeScreen.ts';
+  import {inventedHome} from './inventedHome.ts';
   import RoomPage from './RoomPage.svelte';
   import RoomTile from './RoomTile.svelte';
+  import {watchHome, type Told} from './watchHome.ts';
   import './home.css';
-
-  let {keepAsking, tools, isInvented}: {keepAsking: KeepAsking<Tools>; tools: Tools; isInvented: boolean} = $props();
 
   // Turkish today, and English for all the others. A new language needs its part of home-words.json, and its own words.
   const wanted = navigator.language.split('-')[0] as keyof typeof words;
@@ -24,7 +18,6 @@
     : {back: 'Back', invented: 'This is an invented home. Nothing that you see here is real.'};
   let heard = $state.raw<Told>({shown: {state: 'nothing', things: []}, names: null});
   let address = $state(location.hash);
-  let asking: ReturnType<KeepAsking<Tools>>;
 
   const screen = $derived(homeScreen(heard.shown, heard.names, words[language]));
   const open = $derived(screen.rooms.find((room) => addressOf(room) === address));
@@ -40,16 +33,17 @@
     document.querySelector<HTMLElement>(open ? '.room h1' : goal)?.focus();
   }
 
-  onMount(() => {
-    document.documentElement.lang = language;
-    asking = keepAsking('site-1', null, tools, (told) => { heard = told; });
-    return () => asking.stop();
-  });
+  document.documentElement.lang = language;
+  const isInvented = new URLSearchParams(location.search).has('invented');
+  const tools = isInvented ? {...browserTools, ...inventedHome()} : browserTools;
+  const watch = watchHome('site-1', null, tools, (told) => { heard = told; });
+  onDestroy(watch.stop);
 </script>
 
 <svelte:head><title>{open?.name ?? (screen.headline || screen.notice?.title)}</title></svelte:head>
-<svelte:window onhashchange={follow} />
-<svelte:document onvisibilitychange={() => document.hidden || asking.wasAway()} />
+<!-- A pause is over: the page is shown again, or it comes back out of the memory of the browser. -->
+<svelte:window onhashchange={follow} onpageshow={({persisted}) => persisted && watch.wasAway()} />
+<svelte:document onvisibilitychange={() => document.hidden || watch.wasAway()} />
 
 <main class="home">
   {#if isInvented}<p class="card">{own.invented}</p>{/if}
