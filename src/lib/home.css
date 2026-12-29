@@ -12,23 +12,13 @@
 body { margin: 0; background: var(--ground); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .home {
-  max-width: 76rem;
-  margin: auto;
-  padding: 2.5rem min(1.25rem, 5vw);
-  color: var(--ink);
-  font: 600 0.875rem/1.35 ui-rounded, system-ui, sans-serif;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
+  max-width: 76rem; margin: auto; padding: 2.5rem min(1.25rem, 5vw);
+  color: var(--ink); font: 600 0.875rem/1.35 ui-rounded, system-ui, sans-serif;
+  overflow-wrap: anywhere; white-space: pre-line;
 }
 :where(.home *) {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  color: inherit;
-  list-style: none;
-  text-decoration: none;
-  vertical-align: top;
-  scroll-margin: 6rem;
+  box-sizing: border-box; margin: 0; padding: 0; color: inherit; list-style: none; text-decoration: none;
+  vertical-align: top; scroll-margin: 6rem;
 }
 .home > * { margin-bottom: 1.25rem; }
 .home :is(h1, strong) { display: block; font-size: 2rem; font-weight: 800; }
@@ -42,35 +32,15 @@ body { margin: 0; background: var(--ground); }
   border-radius: 1.5rem;
   background: color-mix(in srgb, var(--lamp) calc(min(var(--level, 0), 1) * 14% + var(--level, 0) * 0.3%), var(--tile));
 }
-.light {
-  display: block;
-  width: calc(var(--level) * 1%);
-  height: 0.3125rem;
-  margin: 0.125rem 0 -0.4375rem;
-  border-radius: 1rem;
-  background: var(--lamp);
-  forced-color-adjust: none;
-}
+.light { width: calc(var(--level) * 1%); height: 0.3125rem; margin: 0.125rem 0 -0.4375rem; background: var(--lamp); }
 
 .list, .beside { display: grid; gap: 0.75rem; }
 .beside { grid-template-columns: auto auto; align-items: center; justify-content: start; }
 .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, (100% - 1.5rem) / 3)), 1fr)); }
 .tile { display: flex; flex-direction: column; height: 100%; min-height: 9.875rem; }
-.bars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3125rem;
-  align-items: flex-end;
-  margin-top: auto;
-  padding-top: 0.75rem;
-}
-.bar {
-  width: 0.5625rem;
-  height: calc(0.5625rem + var(--level) * 0.015625rem);
-  border-radius: 1rem;
-  background: var(--bar);
-  forced-color-adjust: none;
-}
+.bars { display: flex; flex-wrap: wrap; gap: 0.3125rem; align-items: flex-end; margin-top: auto; padding-top: 0.75rem; }
+.bar { width: 0.5625rem; height: calc(0.5625rem + var(--level) * 0.015625rem); background: var(--bar); }
+.light, .bar { border-radius: 1rem; forced-color-adjust: none; }
 .off { background: color-mix(in srgb, var(--ink) 35%, transparent); }
 
 /* What is not sure has a dashed frame, no fill and softer ink. Nobody has to know a color to see that. */
@@ -79,12 +49,7 @@ body { margin: 0; background: var(--ground); }
 
 /* On a wide screen the open room stands beside the tiles. On a small one it takes their place. */
 @media (width >= 56rem) {
-  .rooms:has(.room) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 24rem;
-    gap: 1.5rem;
-    align-items: start;
-  }
+  .rooms:has(.room) { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.5rem; align-items: start; }
 }
 @media (width < 56rem) {
   .home:has(.room) :is(header, .tiles) { display: none; }

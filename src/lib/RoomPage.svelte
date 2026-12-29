@@ -19,7 +19,7 @@
       <li class={['card', {unsure: !sure}]} style:--level={sure ? level : 0}>
         <strong>{name}</strong>
         <span>{sentence}</span>
-        {#if sure}<span class="light"></span>{/if}
+        {#if sure}<div class="light"></div>{/if}
       </li>{/each}
   </ul>
 </section>
