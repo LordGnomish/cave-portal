@@ -309,7 +309,9 @@ test('a 401 for the names while a question for the values is open: the end, no t
 });
 
 test('a no for a question that was given up ends everything at once, whatever is on its way or waits', async () => {
-  for (const [answer, open] of [[NOBODY, ['values']], [undefined, ['values', 'names', 'values']]] as const) {
+  for (const [answer, open, no, state] of [
+    [NOBODY, ['values'], 403, 'not_allowed'], [undefined, ['values', 'names', 'values'], 401, 'signed_out'],
+  ] as const) {
     const home = await testHome({names: answer});
     home.answers.values = answer;
     home.watch.askNow();
@@ -317,10 +319,10 @@ test('a no for a question that was given up ends everything at once, whatever is
     await home.comes('values', LAMP); // where it is still waited for, it lets a third question out. The first one stays
     assert.deepEqual(home.left(), [5, ...open]);
     const before = home.told.length;
-    home.questions[0].comes(403);
+    home.questions[0].comes(no);
     await home.settle();
     await home.comes('values', LAMP); // the newer one is answered well afterwards, and that changes nothing
-    const last = {shown: {state: 'not_allowed', things: []}, names: null};
+    const last = {shown: {state, things: []}, names: null};
     assert.deepEqual([home.told.slice(before), home.left()], [[last], [0]]);
     await home.staysOver();
   }
