@@ -103,7 +103,7 @@ class NightTests(unittest.TestCase):
         self.assertIsNotNone(compare.matching_reference({"n": 4}, line, line))
 
     def test_compare_takes_no_line_that_is_wrong_in_the_same_way_on_both_sides(self):
-        for line in ('{"n":4,"trace":[],"trace":[]}', '{"n":4,"trace":[NaN]}', '{"n":4,"trace":[Infinity]}', '{"n":4', ""):
+        for line in ('{"n":4,"trace":[],"trace":[]}', '{"n":4,"trace":[NaN]}', '{"n":4,"trace":[Infinity]}', '{"n":4,"trace":[1e999]}', '{"n":4', ""):
             with self.subTest(line=line):
                 self.assertIsNone(compare.matching_reference({"n": 4}, line, line))
 

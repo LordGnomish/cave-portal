@@ -1,4 +1,5 @@
 import json
+import math
 import subprocess
 import sys
 from collections import Counter
@@ -40,9 +41,12 @@ def named_once(pairs):
 def no_number(word):
     raise ValueError(word)
 
+def finite(word):
+    return float(word) if math.isfinite(float(word)) else no_number(word)
+
 def matching_reference(data, panel_line, reference_line):
     try:
-        panel, reference = (json.loads(line, object_pairs_hook=named_once, parse_constant=no_number)
+        panel, reference = (json.loads(line, object_pairs_hook=named_once, parse_constant=no_number, parse_float=finite)
                             for line in (panel_line, reference_line))
     except (ValueError, TypeError, RecursionError):
         return None
