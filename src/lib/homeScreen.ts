@@ -31,12 +31,14 @@ export type Words = {
 };
 type Values = NonNullable<ShownThing['values']>;
 
-export function homeScreen({state, things}: Shown, names: Names | null, words: Words): HomeScreen {
+export function homeScreen({state, things: all}: Shown, names: Names | null, words: Words): HomeScreen {
   const notice = state === 'good' ? null : {...words.notices[state]};
   // Whatever was handed in, nothing of the home may be seen any more.
   if (state === 'signed_out' || state === 'not_allowed') return {headline: '', underline: '', notice, rooms: []};
 
   const isLost = state === 'lost';
+  // Only a good home knows how things are now. HomeClient says the same, but whoever calls this may not.
+  const things = state === 'good' ? all : all.map((thing): ShownThing => ({...thing, stands: 'old'}));
   // What stands in the air of a room is not repeated as a row. Without a value there is no line, but a row.
   const hasLine = ({kind, values}: ShownThing) => kind === 'air' && values !== null;
   const room = (id: string | null, name: string, inside: ShownThing[]): Room => {
