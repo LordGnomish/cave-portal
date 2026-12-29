@@ -20,6 +20,8 @@ const LINE = '/api/home/v2/changes';
 const SECOND = 1000;
 const SILENCE = 30 * SECOND;
 const MINUTE = 60 * SECOND;
+// After so many that were lost in a row: 1, 2, 4, 8, and then always 15 seconds.
+const waitAfter = (lost: number) => Math.min(2 ** (lost - 1), 15) * SECOND;
 
 export type WatchTools = Tools & {
   // Acts again and again. Gives back what ends it.
@@ -33,13 +35,13 @@ export type Told = {shown: Shown; names: Names | null};
 // One for each session, and for one room or for the whole home, which is null.
 export function watchHome(site: string, room: string | null, tools: WatchTools, tell: (told: Told) => void) {
   const client = new HomeClient(site, room);
-  const timers = new Map<string, () => void>(); // the timers that run, and what ends them
+  const timers = new Map<string, () => void>(); // the ones that run, and what ends them
   let isOver = false;
 
   let question = 0; // the number of the last question for the values. Only its answer leads on
   let hasWish = false;
   let lostAnswers = 0; // in a row
-  let pressed = -Infinity; // the last time that askNow has asked. All times here are on the stopwatch
+  let pressed = -Infinity; // when a press has asked the last time. All times here are on the stopwatch
 
   let line: {close: () => void} | null = null;
   let lostLines = 0; // in a row
@@ -61,7 +63,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     if (isOver || mine !== question) return;
     const isGood = client.shows(tools.now()).state === 'good';
     lostAnswers = isGood ? 0 : lostAnswers + 1;
-    if (!isGood) repeat('ask', waitAfter(lostAnswers), ask);
+    if (!isGood) startTimer('ask', waitAfter(lostAnswers), ask);
     else if (hasWish) ask();
     say();
   }
@@ -72,6 +74,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     else if (!timers.has('ask')) ask();
   }
 
+  // For a person who presses. One press in a second counts, and the others are nothing.
   function askNow() {
     const now = tools.now().stopwatch;
     if (now - pressed < SECOND) return;
@@ -79,14 +82,14 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     ask();
   }
 
-  // The start is the end of a pause too, and nothing was known before it. The line is opened before the question goes
-  // out, so that no change falls between the two.
+  // For the end of a pause. The start is one too, and nothing was known before it. The line is opened before the
+  // question goes out, so that no change falls between the two.
   function wasAway() {
     if (isOver) return;
     client.wasAway();
     wantsNames = true;
     openLine();
-    repeat('silence', SILENCE, wish);
+    startTimer('silence', SILENCE, wish);
     ask();
     say();
   }
@@ -100,19 +103,20 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
 
   function closeLine() {
     endTimer('line');
-    line?.close();
-    line = null;
+    const old = line;
+    line = null; // first, because a line may say its end also when somebody closes it
+    old?.close();
   }
 
   // The line says only when to ask. Whatever else comes with a word is not looked at.
   function hears(word: string | null) {
     const name = word ?? 'end';
     if (!['changed', 'here', 'end'].includes(name)) return;
-    repeat('silence', SILENCE, wish);
+    startTimer('silence', SILENCE, wish);
     if (name === 'end') {
       closeLine();
       lostLines += 1;
-      repeat('line', waitAfter(lostLines), openLine);
+      startTimer('line', waitAfter(lostLines), openLine);
     } else {
       lostLines = 0;
     }
@@ -151,6 +155,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     say();
   }
 
+  // For a page that goes away.
   function stop() {
     isOver = true;
     names = null;
@@ -159,7 +164,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
   }
 
   // A timer takes the place of the one with the same name.
-  function repeat(name: string, milliseconds: number, act: () => void) {
+  function startTimer(name: string, milliseconds: number, act: () => void) {
     endTimer(name);
     timers.set(name, tools.every(milliseconds, act));
   }
@@ -169,9 +174,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     timers.delete(name);
   }
 
-  repeat('say', SECOND, say); // things get old by themselves
+  startTimer('say', SECOND, say); // things get old by themselves
   wasAway();
   return {askNow, wasAway, stop};
 }
-
-const waitAfter = (lost: number) => Math.min(2 ** (lost - 1), 15) * SECOND;
