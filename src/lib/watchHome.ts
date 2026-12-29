@@ -10,7 +10,8 @@
 //            line makes this shorter.
 //   over     The home said no, or the page stopped it. What is still on its way is ended, nothing runs any more, and
 //            nothing leads out of here.
-// From the first three, askNow and wasAway lead to asking at once.
+// From the first three, askNow and wasAway lead to asking at once. The question that was open is given up then. It
+// stays on its way, because a no for it still counts, but two are the most: when a third one goes out, the oldest ends.
 //
 // The line is open until it ends, and 30 seconds without a word are its end too. Then it waits for the same times
 // until it is opened again. The second word on it sets them back.
@@ -26,7 +27,8 @@ const MINUTE = 60 * SECOND;
 // After so many that were lost in a row: 1, 2, 4, 8, and then always 15 seconds.
 const waitAfter = (lost: number) => Math.min(2 ** (lost - 1), 15) * SECOND;
 
-export type WatchTools = Tools & {
+// The tools of askHome.ts without wait. Nobody could end it before its time, so it is made out of every.
+export type WatchTools = Omit<Tools, 'wait'> & {
   // Acts again and again. Gives back what ends it.
   every: (milliseconds: number, act: () => void) => () => void;
   // Opens the line. hears gets the name of each word on it, and null when the line has ended or broken. Gives back
@@ -39,13 +41,9 @@ export type Told = {shown: Shown; names: Names | null};
 // answer, and every second.
 export function watchHome(site: string, room: string | null, tools: WatchTools, tell: (told: Told) => void) {
   const client = new HomeClient(site, room);
-  const stopper = new AbortController(); // at the end it ends what is still on its way
   const {fetcher} = tools; // by itself, because a browser refuses it as a part of something else
-  const asking: Tools = {
-    ...tools,
-    fetcher: (address, init) => fetcher(address, {...init, signal: AbortSignal.any([init.signal!, stopper.signal])}),
-  };
-  const timers = new Map<string, () => void>(); // the ones that run, and what ends them
+  // The timers that run, and what ends them. A question for the values has its number here, and all the others a name.
+  const timers = new Map<string | number, () => void>();
   let isOver = false;
 
   let question = 0; // the number of the last question for the values. Only its answer leads on
@@ -59,7 +57,6 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
 
   let names: Names | null = null;
   let namesAsked = 0; // the last time
-  let isAskingNames = false;
   let wantsNames = false; // once more, after the question that is open
   let lostNames = 0; // in a row
 
@@ -67,10 +64,13 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     if (isOver) return;
     endTimer('ask');
     hasWish = false;
-    client.givesUp(); // its request goes on, because a no for it still counts
+    client.givesUp();
+    const [oldest, second] = [...timers.keys()].filter((name) => typeof name === 'number');
+    if (second) endTimer(oldest);
     question += 1;
     const mine = question;
-    await askValues(client, asking);
+    await askValues(client, asking(mine));
+    endTimer(mine);
     if (client.isOver) hearsNo();
     if (isOver || mine !== question) return;
     const isGood = client.shows(tools.now()).state === 'good';
@@ -138,13 +138,12 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
   }
 
   async function askForNames() {
-    wantsNames = isAskingNames;
-    if (isAskingNames) return;
+    wantsNames = timers.has('asking names');
+    if (wantsNames) return;
     endTimer('names');
-    isAskingNames = true;
     namesAsked = tools.now().stopwatch;
-    const found = await askNames(client, asking);
-    isAskingNames = false;
+    const found = await askNames(client, asking('asking names'));
+    endTimer('asking names');
     if (client.isOver) hearsNo();
     if (isOver) return;
     names = found ?? names;
@@ -152,6 +151,16 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     if (!found) startTimer('names', waitAfter(lostNames), askForNames);
     else if (wantsNames) askForNames();
     say();
+  }
+
+  // The tools for one question. Its ten seconds are a timer like the others, and whoever ends it ends the request too.
+  function asking(name: string | number): Tools {
+    const stopper = new AbortController();
+    const wait = (milliseconds: number) => new Promise((done) => {
+      const end = tools.every(milliseconds, () => endTimer(name));
+      timers.set(name, () => { end(); stopper.abort(); done(null); });
+    });
+    return {...tools, wait, fetcher: (address, init) => fetcher(address, {...init, signal: stopper.signal})};
   }
 
   // Always the last step of what happens, because the page may stop everything from in there.
@@ -175,7 +184,6 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
   function stop() {
     isOver = true;
     names = null;
-    stopper.abort();
     closeLine();
     for (const name of timers.keys()) endTimer(name);
   }
@@ -186,7 +194,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     timers.set(name, tools.every(milliseconds, act));
   }
 
-  function endTimer(name: string) {
+  function endTimer(name: string | number) {
     timers.get(name)?.();
     timers.delete(name);
   }
