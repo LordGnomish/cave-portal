@@ -54,15 +54,8 @@ body { margin: 0; background: var(--ground); }
 
 .list, .beside { display: grid; gap: 0.75rem; }
 .beside { grid-template-columns: auto auto; align-items: center; justify-content: start; }
-.tiles {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, (100% - 1.5rem) / 3)), 1fr));
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 9.875rem;
-}
+.tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, (100% - 1.5rem) / 3)), 1fr)); }
+.tile { display: flex; flex-direction: column; height: 100%; min-height: 9.875rem; }
 .bars {
   display: flex;
   flex-wrap: wrap;
