@@ -5,18 +5,18 @@
   import HomePage, {type KeepAsking} from '#lib/HomePage.svelte';
   import {inventedHome} from '#lib/inventedHome.ts';
 
-  let tools = $state.raw<Tools>();
-  let isInvented = $state(false);
+  let start = $state.raw<{isInvented: boolean; tools: Tools}>();
 
   // The build knows neither the address nor the language. So the page begins in the browser.
   onMount(() => {
-    isInvented = new URLSearchParams(location.search).has('invented');
-    tools = {
+    const isInvented = new URLSearchParams(location.search).has('invented');
+    const tools: Tools = {
       fetcher: isInvented ? inventedHome() : fetch,
       wait: (milliseconds) => new Promise((done) => setTimeout(done, milliseconds)),
       now: () => ({stopwatch: performance.now(), clock: Date.now()}),
       chance: (bytes) => crypto.getRandomValues(bytes),
     };
+    start = {isInvented, tools};
   });
 
   // Until card C12-10 brings something better. It asks for the names only until it has them.
@@ -35,6 +35,4 @@
   };
 </script>
 
-{#if tools}
-  <HomePage keepAsking={askEveryFiveSeconds} {tools} {isInvented} />
-{/if}
+{#if start}<HomePage keepAsking={askEveryFiveSeconds} {...start} />{/if}

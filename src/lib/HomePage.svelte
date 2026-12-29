@@ -1,7 +1,6 @@
 <script lang="ts" module>
   import type {Tools} from './askHome.ts';
   import type {Names, Shown} from './home.ts';
-
   type Tell = (shown: Shown, names: Names | null) => void;
   // As in card C12-10: it asks the home again and again, and tells what the client shows, and the names or null.
   export type KeepAsking = (site: string, room: string | null, tools: Tools, tell: Tell) =>
@@ -37,7 +36,7 @@
     const goal = `.tile[href="${CSS.escape(address)}"]`;
     address = location.hash;
     await tick();
-    document.querySelector<HTMLElement>(open ? 'h2' : goal)?.focus();
+    document.querySelector<HTMLElement>(open ? '.room h1' : goal)?.focus();
   }
 
   onMount(() => {
@@ -53,7 +52,6 @@
 
 <main class="home">
   {#if isInvented}
-    <!-- The only words that stand in the page itself. -->
     <p class="card">{language === 'tr'
       ? 'Bu uydurma bir ev. Burada gördüğün hiçbir şey gerçek değil.'
       : 'This is an invented home. Nothing that you see here is real.'}</p>
@@ -68,8 +66,7 @@
     {#if screen.notice}
       <div class="card unsure beside">
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M4 21 20 5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+          <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M4 21 20 5" stroke-linecap="round" stroke-linejoin="round" /></svg>
         <p><strong>{screen.notice.title}</strong> {screen.notice.sentence}</p>
       </div>
     {/if}
@@ -77,11 +74,8 @@
   <div class="rooms">
     <ul class="tiles list">
       {#each screen.rooms as room}
-        <li><RoomTile {room} address={addressOf(room)} isLost={screen.notice !== null} /></li>
-      {/each}
+        <li><RoomTile {room} address={addressOf(room)} isLost={screen.notice !== null} /></li>{/each}
     </ul>
-    {#if open}
-      <RoomPage room={open} home={{address: '#', name: title}} />
-    {/if}
+    {#if open}<RoomPage room={open} home={{address: '#', name: title}} />{/if}
   </div>
 </main>

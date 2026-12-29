@@ -2,10 +2,10 @@
 // Every four seconds the next lamp is switched, as if somebody lived there.
 import type {Tools} from './askHome.ts';
 
-// A lamp: its name, if it is on, and how bright. What has no name is new, and the names do not know it yet.
+// What has no name is new, and the names do not know it yet.
 type Lamp = [name: string | null, isOn: boolean, brightness: number, odd?: 'silent' | 'nobody knows it'];
-// A room: its name, its air (temperature, humidity and CO2), and its lamps.
-export type Room = [name: string, air: [number, number, number | null] | null, lamps: Lamp[]];
+type Air = [temperature: number, humidity: number, co2: number | null];
+export type Room = [name: string, air: Air | null, lamps: Lamp[]];
 
 const HOUSE: Room[] = [
   ['Salon', [21.5, 44, 612], [['Tavan', true, 72], ['Köşe', true, 38], ['Kitaplık', false, 50], ['Pencere', true, 18]]],

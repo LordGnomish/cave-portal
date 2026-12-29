@@ -7,7 +7,6 @@
   --soft: light-dark(#4C5E54, #A3B5AA);
   --lamp: light-dark(#F2A93B, #FFC56B);
   --bar: light-dark(#B86F0C, var(--lamp));
-  --focus: light-dark(#1F5B43, #7FC7A3);
 }
 
 body {
@@ -15,7 +14,7 @@ body {
   background: var(--ground);
 }
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 .home {
@@ -40,12 +39,11 @@ body {
 .home > * {
   margin-bottom: 1.25rem;
 }
-.home :is(h1, h2, strong) {
+.home :is(h1, strong) {
   display: block;
   font-size: 2rem;
   font-weight: 800;
   line-height: 1.25;
-  text-wrap: balance;
 }
 .home strong {
   font-size: 1.125rem;
@@ -119,7 +117,7 @@ body {
   color: var(--soft);
 }
 .bar.unsure {
-  border-style: dotted;
+  border-width: 1px;
 }
 
 /* On a wide screen the open room stands beside the tiles. On a small one it takes their place. */

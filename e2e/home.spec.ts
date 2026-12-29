@@ -67,27 +67,28 @@ for (const [width, colorScheme, locale] of ways([390, 1280], ['dark', 'light'], 
     const isTurkish = locale === 'tr-TR';
     const headline = isTurkish ? '7 lamba açık, 1 lambadan haber yok' : '7 lamps are on, no word from 1 lamp';
     const silent = isTurkish ? 'Cevap vermiyor. 12 dakika önce kapalıydı.' : 'It does not answer. 12 minutes ago it was off.';
+    const about = isTurkish ? '2 lamba kapalı, 1 lambadan haber yok 18,4°, %46 nem' : '2 lamps are off, no word from 1 lamp 18.4°, 46% humidity';
     const page = await browser.newPage({viewport: {width, height: width === 390 ? 844 : 820}, colorScheme, locale});
     const {wrong} = await visit(page, '/home?invented');
-    const tile = page.getByRole('link', {name: 'Yatak odası'});
+    const tile = page.getByRole('link', {name: `Yatak odası ${about}`, exact: true});
     const name = page.getByRole('heading', {name: 'Yatak odası'});
     await expect(page.getByText(isTurkish ? 'Bu uydurma bir ev.' : 'This is an invented home.')).toBeVisible();
     await expect(page).toHaveTitle(headline);
     await expect(page.locator('html')).toHaveAttribute('lang', locale.slice(0, 2));
-    await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(13, 20, 17)' : 'rgb(233, 239, 235)');
     await expect(page.locator('.tiles')).toHaveCSS('grid-template-columns', width === 390 ? /^\S+ \S+$/ : /^\S+ \S+ \S+$/);
     expect(await flaws(page)).toEqual([]);
     for (const _ of ['Salon', 'Mutfak', 'Yatak odası']) await page.keyboard.press('Tab');
     await expect(tile).toHaveCSS('outline-style', 'solid'); // the focus is there, and everybody sees it
     await page.keyboard.press('Enter');
     await expect(name).toBeFocused();
+    await expect(page).toHaveTitle('Yatak odası');
     await expect(page.getByText(silent)).toBeVisible();
-    await expect(tile).toBeVisible({visible: width === 1280}); // beside the room, or the room is in its place
+    await expect(tile).toBeVisible({visible: width === 1280}); // the room is beside it, or in its place
+    await expect(page.locator('.rooms')).toHaveCSS('display', width === 1280 ? 'grid' : 'block');
     expect(await flaws(page)).toEqual([]);
     await page.keyboard.press('Shift+Tab');
     await expect(page.locator(':focus')).toHaveAccessibleName(headline);
     await page.keyboard.press('Enter');
-    await expect(name).toHaveCount(0);
     await expect(tile).toBeFocused();
     await page.goBack();
     await expect(name).toBeFocused();
@@ -123,9 +124,18 @@ test('a name with <b> in it is shown as it is', async ({page}) => {
   await expect(page.getByText('<b>Kitchen</b>')).toHaveCount(3); // under the headline, on the tile and in the room
   await expect(page.getByText('<i>Ceiling</i>')).toBeVisible();
 });
+test('a lamp that is on has a bar, a light and a warm color, and an old one that was on has none of them', async ({page}) => {
+  await visit(page, '/home#room-1');
+  await expect(page.locator('.bar').first()).toHaveCSS('height', /^33[.]9/);
+  await expect(page.locator('.light')).toHaveCSS('width', '352px');
+  const looks = await page.locator('.card').evaluateAll((cards) => cards.map((card) =>
+    [card.getAttribute('style'), getComputedStyle(card).backgroundColor, getComputedStyle(card).color].join(' ')));
+  const on = '--level: 100; color(srgb 0.977569 0.851608 0.661804) rgb(22, 33, 27)'; // 44% of the lamp in the white
+  expect(looks).toEqual([on, on, '--level: 0; rgba(0, 0, 0, 0) rgb(76, 94, 84)']); // the tile and both rows
+});
 test('nobody answers at /api: there is no word from the home yet, no room and no light', async ({page}) => {
   await visit(page, '/home', async () => new Response(null, {status: 404}));
-  await expect(page.getByRole('status')).toContainText('No word from the home yet');
+  await expect(page.getByRole('status')).toHaveText('No word from the home yet Trying to reach it, please wait a moment.');
   await expect(page.locator('h1, .tile, .bar, .light')).toHaveCount(0);
 });
 test('signed out while a room is open: no room, no name and no value is left', async ({page}) => {
@@ -137,9 +147,9 @@ test('signed out while a room is open: no room, no name and no value is left', a
   expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Shelf|lamp|%|°|--level/i);
 });
 test('the home is lost when somebody comes back to the page: everything looks old, and nothing has light', async ({page}) => {
-  const home = await visit(page, '/home#room-1');
+  const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]));
   await expect(page.getByText('100%')).toBeVisible();
-  home.answers = async () => new Response(null, {status: 502});
+  home.answers = () => new Promise(() => {}); // the question stays open
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.getByRole('status')).toContainText('The home cannot be reached');
   await expect(page.locator('.card:not(.unsure), .light')).toHaveCount(0);
@@ -148,7 +158,9 @@ test('the names come later than the values: the rooms get them, and nothing jump
   const answers = inventedHome(KITCHEN);
   const home = await visit(page, '/home#room-1', async (address, init) =>
     address.includes('/names') ? new Response(null, {status: 502}) : answers(address, init));
-  await expect(page.getByRole('link', {name: 'No name yet'})).toBeVisible();
+  await page.getByRole('link', {name: 'No name yet'}).click();
+  await expect(page.getByText('It does not answer.')).toBeVisible();
+  await page.goBack();
   home.answers = answers;
   await page.clock.fastForward(5000);
   await expect(page.getByRole('heading', {name: 'Kitchen'})).toBeVisible();

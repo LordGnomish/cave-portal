@@ -8,7 +8,5 @@
 <li class={['card', {unsure: !thing.sure}]} style:--level={thing.sure ? thing.level : 0}>
   <strong>{thing.name}</strong>
   <span>{thing.sentence}</span>
-  {#if thing.sure}
-    <span class="light"></span>
-  {/if}
+  {#if thing.sure}<span class="light"></span>{/if}
 </li>
