@@ -102,6 +102,11 @@ class NightTests(unittest.TestCase):
         self.assertIsNone(compare.matching_reference({"n": 3}, line, line))
         self.assertIsNotNone(compare.matching_reference({"n": 4}, line, line))
 
+    def test_compare_takes_no_line_that_is_wrong_in_the_same_way_on_both_sides(self):
+        for line in ('{"n":4,"trace":[],"trace":[]}', '{"n":4,"trace":[NaN]}', '{"n":4,"trace":[Infinity]}', '{"n":4', ""):
+            with self.subTest(line=line):
+                self.assertIsNone(compare.matching_reference({"n": 4}, line, line))
+
     def test_compare_reports_a_timeout_and_an_error(self):
         old = "const client = new HomeClient(one.site, one.room);"
         result = self.changed_run([("night/compare.py", "TIMEOUT = 120", "TIMEOUT = 1"),

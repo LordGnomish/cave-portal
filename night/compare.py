@@ -32,9 +32,18 @@ def same_values(left, right):
 def has_case_number(value, number):
     return type(value) is dict and type(value.get("n")) is int and value["n"] == number
 
+def named_once(pairs):
+    if len(dict(pairs)) < len(pairs):
+        raise ValueError("a name stands twice")
+    return dict(pairs)
+
+def no_number(word):
+    raise ValueError(word)
+
 def matching_reference(data, panel_line, reference_line):
     try:
-        panel, reference = json.loads(panel_line), json.loads(reference_line)
+        panel, reference = (json.loads(line, object_pairs_hook=named_once, parse_constant=no_number)
+                            for line in (panel_line, reference_line))
     except (ValueError, TypeError, RecursionError):
         return None
     if not has_case_number(panel, data["n"]) or not has_case_number(reference, data["n"]):
