@@ -1,6 +1,5 @@
 <script lang="ts">
   import type {Room} from './homeScreen.ts';
-  import LampRow from './LampRow.svelte';
 
   let {room, back}: {room: Room; back: {address: string; name: string}} = $props();
 </script>
@@ -14,7 +13,13 @@
     <h1 tabindex="-1">{room.name}</h1>
   </div>
   <p class="quiet">{room.air ?? room.sentence}</p>
+  <!-- Only what is sure has light. A lamp that was on the last time says so in its sentence, and nowhere else. -->
   <ul class="list">
-    {#each room.things as thing}<LampRow {thing} />{/each}
+    {#each room.things as {name, sentence, sure, level}}
+      <li class={['card', {unsure: !sure}]} style:--level={sure ? level : 0}>
+        <strong>{name}</strong>
+        <span>{sentence}</span>
+        {#if sure}<span class="light"></span>{/if}
+      </li>{/each}
   </ul>
 </section>
