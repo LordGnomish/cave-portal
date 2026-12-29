@@ -1,18 +1,19 @@
 // Looks at the page /home in a real browser. The homes come out of inventedHome.ts, so nobody asks a real one.
-import {expect, test, type Page} from '@playwright/test';
+import {expect, test, type Page, type Request} from '@playwright/test';
 import {inventedHome, type Room} from '../src/lib/inventedHome.ts';
 
 const KITCHEN: Room[] = [['Kitchen', [21.5, 45, 612], [['Ceiling', true, 75], ['Stove', true, 25],
   ['Sink', false, 50], ['Shelf', true, 60, 'silent'], ['Door', true, 100, 'strange']]]];
 test.use({locale: 'de-DE'}); // The page has no words in this language. So it speaks English.
 
-// Opens the page, in which time stands still. What the browser does not like stands in home.wrong.
+// Opens the page, in which time stands still. home.open() says what is on its way. The server of the tests has no line,
+// so the page gets a 404 for it.
 async function visit(page: Page, address: string, answers = inventedHome(KITCHEN).fetcher) {
-  const home = {answers, wrong: [] as string[]};
-  page.on('console', (message) => message.type() === 'error' && home.wrong.push(message.text()));
-  page.on('pageerror', ({message}) => home.wrong.push(message));
-  page.on('request', (request) => request.url().startsWith('http://127.0.0.1:') || home.wrong.push(request.url()));
-  await page.route('**/api/home/v2/*', async (route) => {
+  const requests = new Set<Request>();
+  const ends = (request: Request) => requests.delete(request);
+  page.on('request', (request) => requests.add(request)).on('requestfinished', ends).on('requestfailed', ends);
+  const home = {answers, open: () => [...requests].map((request) => /\w+(?=\?|$)/.exec(request.url())![0]).sort()};
+  await page.route('**/api/home/v2/*?ask=*', async (route) => {
     const {pathname, search} = new URL(route.request().url());
     const answer = await home.answers(pathname + search, {});
     await route.fulfill({status: answer.status, contentType: 'application/json', body: await answer.text()});
@@ -53,7 +54,7 @@ for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as 
     const silent = isTurkish ? 'Cevap vermiyor. 12 dakika önce kapalıydı.' : 'It does not answer. 12 minutes ago it was off.';
     const about = isTurkish ? '2 lamba kapalı, 1 lambadan haber yok 18,4°, %46 nem' : '2 lamps are off, no word from 1 lamp 18.4°, 46% humidity';
     const page = await browser.newPage({viewport: {width, height: width === 390 ? 844 : 820}, colorScheme, locale});
-    const {wrong} = await visit(page, '/home?invented');
+    await visit(page, '/home?invented');
     const tile = page.getByRole('link', {name: `Yatak odası ${about}`, exact: true});
     const name = page.getByRole('heading', {name: 'Yatak odası'});
     await expect(page.getByText(isTurkish ? 'Bu uydurma bir ev.' : 'This is an invented home.')).toBeVisible();
@@ -62,6 +63,8 @@ for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as 
     await expect(page.locator('html')).toHaveAttribute('lang', locale.slice(0, 2));
     await expect(page.locator('.tiles')).toHaveCSS('grid-template-columns', width === 390 ? /^\S+ \S+$/ : /^\S+ \S+ \S+$/);
     expect(await flaws(page)).toEqual([]);
+    await page.clock.runFor(5000); // after four seconds the first lamp is switched, and the line says so
+    await expect(page).toHaveTitle(headline.replace('7', '6'));
     for (const _ of ['Salon', 'Mutfak', 'Yatak odası']) await page.keyboard.press('Tab');
     await expect(tile).toHaveCSS('outline-style', 'solid'); // the focus is there, and everybody sees it
     await page.keyboard.press('Enter');
@@ -79,7 +82,8 @@ for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as 
     await page.goBack();
     await expect(name).toBeFocused();
     await expect(page.locator('button, input, [role]:not([role=status])')).toHaveCount(0);
-    expect(wrong).toEqual([]);
+    const errors = (await page.consoleMessages()).filter((message) => message.type() === 'error');
+    expect([...errors, ...await page.pageErrors()].map(String)).toEqual([]);
   });
 }
 
@@ -132,10 +136,11 @@ test('nobody answers at /api: there is no word from the home yet, no room and no
 test('signed out while a room is open: no room, no name and no value is left', async ({page}) => {
   const home = await visit(page, '/home#room-1');
   await expect(page.getByText('75%')).toBeVisible();
+  await expect.poll(home.open).toEqual([]);
   await page.clock.fastForward(999);
   await page.evaluate(() => fetch('/home')); // what was asked before this has its answer
   home.answers = async () => new Response(null, {status: 401});
-  await page.clock.fastForward(1); // now the line is opened again, so it is asked again, and not before
+  await page.clock.fastForward(1); // the line got a 404. Now it is opened again and the values are asked for, and not before
   await expect(page.getByRole('status')).toContainText('You are signed out');
   expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Stove|Sink|Shelf|Door|lamp|%|°|--level/i);
 });
@@ -143,9 +148,50 @@ test('the home is lost when somebody comes back to the page: everything looks ol
   const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]).fetcher);
   await expect(page.getByText('75%')).toBeVisible();
   home.answers = () => new Promise(() => {}); // the question stays open
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(page.getByRole('status')).toContainText('The home cannot be reached');
+  for (const [isHidden, status] of [[true, /^\s*$/], [false, /The home cannot be reached/]] as const) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', {value, configurable: true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      dispatchEvent(new PageTransitionEvent('pageshow')); // as after every start, and that is no pause
+    }, isHidden);
+    await expect(page.getByRole('status')).toHaveText(status);
+  }
   await expect(page.locator('.card:not(.unsure), .light')).toHaveCount(0);
+});
+test('the home never answers: the page says so, each question ends after ten seconds, and at most two are open', async ({page}) => {
+  const home = await visit(page, '/home', () => new Promise(() => {}));
+  await expect(page.getByRole('status')).toContainText('No word from the home yet');
+  for (let turn = 0; turn < 15; turn += 1) { // for a minute, it comes out of the memory of the browser every four seconds
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
+    await expect.poll(() => home.open().filter((kind) => kind === 'values')).toHaveLength(2);
+    await page.clock.fastForward(4000);
+  }
+  await page.clock.fastForward(10000);
+  await expect.poll(home.open).toEqual([]);
+});
+test('the line breaks: the browser does not open it again, the page does after a second', async ({page}) => {
+  const line = {contentType: 'text/event-stream', body: 'retry: 1\nevent: here\ndata: {}\n\n'};
+  let lines = 0;
+  await page.route('**/changes', (route) => { lines += 1; return route.fulfill(line); });
+  await visit(page, '/home');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.waitForTimeout(100); // the browser itself would have opened it again after one millisecond
+  expect(lines).toBe(1);
+  await page.clock.fastForward(1000);
+  await expect.poll(() => lines).toBe(2);
+});
+test('the page is left while it asks: the questions and the line end at once, and a late answer changes nothing', async ({page}) => {
+  const late = Promise.withResolvers<void>();
+  await page.route('**/changes', () => {}); // this line stays open
+  const home = await visit(page, '/home', (...question) => late.promise.then(() => inventedHome().fetcher(...question)));
+  await expect.poll(home.open).toEqual(['changes', 'names', 'values']);
+  await page.evaluate(() => document.body.appendChild(Object.assign(document.createElement('a'), {href: '/'})).click());
+  await page.clock.runFor(1000); // SvelteKit waits a moment before it goes
+  await expect(page).toHaveTitle('Cave Portal — local demo');
+  await expect.poll(home.open).toEqual([]);
+  late.resolve();
+  await page.clock.runFor(60000);
+  expect([home.open(), await page.pageErrors()]).toEqual([[], []]);
 });
 test('the names come later than the values: the rooms get them, and nothing jumps back to the start', async ({page}) => {
   const answers = inventedHome(KITCHEN).fetcher;

@@ -319,6 +319,7 @@ test('a no for a question that was given up ends everything at once, whatever is
     const before = home.told.length;
     home.questions[0].comes(403);
     await home.settle();
+    await home.comes('values', LAMP); // the newer one is answered well afterwards, and that changes nothing
     const last = {shown: {state: 'not_allowed', things: []}, names: null};
     assert.deepEqual([home.told.slice(before), home.left()], [[last], [0]]);
     await home.staysOver();
