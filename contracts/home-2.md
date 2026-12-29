@@ -79,7 +79,7 @@ The client asks for the values:
 - when the line has ended, because the answer says why,
 - 30 seconds after the last good answer, whatever the line says. Things get old on the screen although nothing has changed, and only an answer makes them new again. So `holds` is longer than these 30 seconds, the time between two reports of the device, and 10 seconds for an answer, all together.
 
-When no word has come for 30 seconds, the line counts as ended, also when nobody has closed it. The client opens it again after 1 second, then after 2, 4, 8, and then always after 15. A word on the line sets that back. A question that was lost is asked again after the same times, for the values and for the names, each for itself, and a good answer sets it back.
+When no word has come for 30 seconds, the line counts as ended, also when nobody has closed it. The client opens it again after 1 second, then after 2, 4, 8, and then always after 15. The second word on a line sets that back, because a line that always ends after its first one is not well. A question that was lost is asked again after the same times, for the values and for the names, each for itself, and a good answer sets it back.
 
 The house asks before every word whether this session may still hear it, and ends the line when it may not. The line has no place where one could go on later.
 

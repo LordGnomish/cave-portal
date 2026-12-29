@@ -74,7 +74,7 @@ function rightShow({shows, of, things}: any) {
 test('both files of the contract are the same as in the other client', () => {
   const sum = (name: string) => createHash('sha256').update(read(`contracts/${name}`)).digest('hex');
   assert.equal(sum('home-2.json'), 'ecc273b63a954ef2b577d7e4e1591c62e4462426a6d155e838344d7d5c898f76');
-  assert.equal(sum('home-2.md'), '94a430807be9c8595e9a86f90b85d1080ef356a08b6e5f89449bbe0313a5aedd');
+  assert.equal(sum('home-2.md'), '5492a820787167a70363b1b339ee1ad38b237f800317feda3d8e0fb1e0642b91');
 });
 
 // The talks cover two more cases of the card: the time of a question, and two questions that overlap.
