@@ -37,8 +37,8 @@ test('the line says each word by its name. At the first error it is closed, and 
 });
 
 test('the words are the same wherever the stream is cut, also in the middle of \\r\\n or of a sign', async () => {
-  const text = bytes(': no word\r\nevent: here\r\ndata: {}\r\n\r\nevent:changed\ndata\n\nevent: no data\n\nevent: geändert\rdata: ✓\r\r');
-  const right = ['here', 'changed', 'geändert', 'closed', null];
+  const text = bytes(': no word\r\nevent: here\r\ndata: {}\r\n\r\nevent: old\nevent:changed\ndata\n\nevent: no data\n\nevent:  ä\rdata: ✓\r\r');
+  const right = ['here', 'changed', ' ä', 'closed', null]; // the last name counts, and one space goes away
   for (let cut = 0; cut <= text.length; cut += 1) {
     assert.deepEqual(await heardFrom([text.slice(0, cut), text.slice(cut)]), right, `cut at ${cut}`);
   }

@@ -309,6 +309,12 @@ test('a 401 for the names while a question for the values is open: the end, no t
   await home.staysOver();
 });
 
+test('a no in the place of the line ends everything at that moment, also while it only waits for the next question', async () => {
+  const home = await testHome({values: NOBODY, names: NAMES});
+  await home.comes('changes', {status: 401});
+  assert.deepEqual([home.last(), home.left()], [{shown: {state: 'signed_out', things: []}, names: null}, [0]]);
+});
+
 test('a no for a question that was given up ends everything at once, whatever is on its way or waits', async () => {
   for (const [answer, open, no, state] of [
     [NOBODY, ['values'], 403, 'not_allowed'], [undefined, ['values', 'names', 'values'], 401, 'signed_out'],

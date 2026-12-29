@@ -194,7 +194,7 @@ for (const [name, line] of [
   await page.waitForTimeout(100); // an EventSource would have opened it again by itself after one millisecond
   expect(lines).toBe(1);
   home.answers = inventedHome([]).fetcher;
-  await page.clock.runFor(2);
+  await page.clock.runFor(2); // the second is over, and one task later the line goes out
   await expect(page.getByRole('heading')).toHaveText('There is no lamp here');
   expect(lines).toBe(2);
 });
