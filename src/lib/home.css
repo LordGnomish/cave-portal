@@ -12,9 +12,8 @@
 body { margin: 0; background: var(--ground); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .home {
-  max-width: 76rem; margin: auto; padding: 2.5rem min(1.25rem, 5vw);
-  color: var(--ink); font: 600 0.875rem/1.35 ui-rounded, system-ui, sans-serif;
-  overflow-wrap: anywhere; white-space: pre-line;
+  max-width: 76rem; margin: auto; padding: 2.5rem min(1.25rem, 5vw); color: var(--ink);
+  font: 600 0.875rem/1.35 ui-rounded, system-ui, sans-serif; overflow-wrap: anywhere; white-space: pre-line;
 }
 :where(.home *) {
   box-sizing: border-box; margin: 0; padding: 0; color: inherit; list-style: none; text-decoration: none;
@@ -27,9 +26,7 @@ body { margin: 0; background: var(--ground); }
 
 /* The brighter, the warmer. What is off is not warm at all. */
 .card {
-  padding: 0.875rem;
-  border: 2px solid transparent;
-  border-radius: 1.5rem;
+  padding: 0.875rem; border: 2px solid transparent; border-radius: 1.5rem;
   background: color-mix(in srgb, var(--lamp) calc(min(var(--level, 0), 1) * 14% + var(--level, 0) * 0.3%), var(--tile));
 }
 .light { width: calc(var(--level) * 1%); height: 0.3125rem; margin: 0.125rem 0 -0.4375rem; background: var(--lamp); }
