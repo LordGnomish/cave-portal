@@ -9,7 +9,7 @@
   },
   "reasons": {
     "silent": "It does not answer.",
-    "apart": "The home cannot ask it right now.",
+    "apart": "The home cannot reach it right now.",
     "unseen": "No word from it yet.",
     "unfit": "What it says cannot be true.",
     "other": "Something is not right, and nobody knows why."
@@ -47,7 +47,7 @@
   "nameless": {"group": "No name yet", "lamp": "Lamp", "air": "Air", "other": "Something"},
   "empty_room": "Nothing to show yet",
   "notices": {
-    "nothing": {"title": "No word from the home yet", "sentence": "It is being asked, please wait a moment."},
+    "nothing": {"title": "No word from the home yet", "sentence": "Trying to reach it, please wait a moment."},
     "lost": {"title": "The home cannot be reached", "sentence": "It is being tried again, and until then you see how it was."},
     "signed_out": {"title": "You are signed out", "sentence": "Sign in again to see your home."},
     "not_allowed": {"title": "You cannot see this", "sentence": "Ask the person who looks after the home to let you in."}
@@ -63,7 +63,7 @@
   },
   "reasons": {
     "silent": "Cevap vermiyor.",
-    "apart": "Ev şu an ona soramıyor.",
+    "apart": "Ev şu an ona ulaşamıyor.",
     "unseen": "Ondan henüz haber yok.",
     "unfit": "Söylediği doğru olamaz.",
     "other": "Bir şey yolunda değil, nedeni bilinmiyor."
@@ -101,7 +101,7 @@
   "nameless": {"group": "Henüz adı olmayanlar", "lamp": "Lamba", "air": "Hava", "other": "Bir şey"},
   "empty_room": "Henüz gösterecek bir şey yok",
   "notices": {
-    "nothing": {"title": "Evden henüz haber yok", "sentence": "Eve soruluyor, biraz bekle."},
+    "nothing": {"title": "Evden henüz haber yok", "sentence": "Eve bağlanılıyor, biraz bekle."},
     "lost": {"title": "Eve ulaşılamıyor", "sentence": "Yeniden deneniyor, o zamana kadar en son bilineni görüyorsun."},
     "signed_out": {"title": "Oturumun kapandı", "sentence": "Evini görmek için yeniden giriş yap."},
     "not_allowed": {"title": "Burayı görme iznin yok", "sentence": "Eve bakan kişiden sana izin vermesini iste."}

@@ -1,4 +1,5 @@
-// What the screen of a home says. Every word comes out of contracts/home-words.json. The rules
+// What the screen of a home says. A page calls homeScreen with what the client shows, with the names
+// or null, and with one language out of contracts/home-words.json, where all the words are. The rules
 // and the examples are in contracts/home-screen.json, and the app does the same with both files.
 // There is no network in here, no clock and no timer, and nothing in here throws.
 import {called, type Names, type Shown, type ShownThing} from './home.ts';
@@ -10,7 +11,6 @@ export type Room = {id: string | null; name: string; sentence: string; air: stri
 type Notice = {title: string; sentence: string};
 export type HomeScreen = {headline: string; underline: string; notice: Notice | null; rooms: Room[]};
 
-// One language out of contracts/home-words.json.
 type Counted = {one: string; other: string};
 export type Words = {
   numbers: {counting: string; point: string; percent: string};
@@ -120,18 +120,17 @@ function aboutAir({temperature, humidity, co2}: Values, ago: string | null, word
   if (typeof temperature === 'number') parts.push(filled(words.air.temperature, {n: oneDigit(temperature, words)}));
   if (typeof humidity === 'number') parts.push(filled(words.air.humidity, {percent: percent(humidity, words)}));
   if (typeof co2 === 'number') parts.push(filled(words.air.co2, {n: String(Math.round(co2))}));
+  if (parts.length === 0) return words.something_new;
   const air = parts.join(words.air.between);
   return ago === null ? air : filled(words.air.before, {ago, air});
 }
 
 // What is left over is not said: 119 seconds are 1 minute.
 function agoOf(seconds: number, words: Words): string {
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  if (minutes < 1) return words.ago.moment;
-  if (hours < 1) return counted(words.ago.minutes, minutes, words);
-  if (hours < 24) return counted(words.ago.hours, hours, words);
-  return counted(words.ago.days, Math.floor(hours / 24), words);
+  const [minutes, hours, days] = [60, 3600, 86400].map((unit) => Math.floor(seconds / unit));
+  if (days > 0) return counted(words.ago.days, days, words);
+  if (hours > 0) return counted(words.ago.hours, hours, words);
+  return minutes > 0 ? counted(words.ago.minutes, minutes, words) : words.ago.moment;
 }
 
 // The amount is rounded without its sign, because languages differ in how they round a half below zero.

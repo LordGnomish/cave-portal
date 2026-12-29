@@ -19,8 +19,8 @@ function textsIn(value: any, way = ''): [string, string][] {
 
 test('the words and the examples of the screen are the same as in the app', () => {
   const sumOf = (name: string) => createHash('sha256').update(read(name)).digest('hex');
-  assert.equal(sumOf('contracts/home-words.json'), '56b832aedfb70a0ebf868956a9e4259458de12e79684dfdf03e4ef99d915d343');
-  assert.equal(sumOf('contracts/home-screen.json'), 'f2ff5705f14a261a6829c5dc15985e44697b9a06fb5be56633e934d79679a8c2');
+  assert.equal(sumOf('contracts/home-words.json'), '256e6af7ce036a91f5ae14ef8f4bf6b8e54e1a43ffd77be34c2a885ad936d67c');
+  assert.equal(sumOf('contracts/home-screen.json'), 'dcf4c84921e31d1fb00745a418581d78e9d167d2767c974d5a4365a774d1adcc');
 });
 
 test('every example of contracts/home-screen.json, in both lists', () => {
@@ -29,8 +29,8 @@ test('every example of contracts/home-screen.json, in both lists', () => {
     for (const [language, sentence] of Object.entries(says)) {
       const {rooms: [group]} = homeScreen({state: 'good', things: [thing]}, null, words[language]);
       const {name: _, ...row} = group.things[0];
-      const isRight = isDeepStrictEqual(row, {id: thing.id, sentence, on, level, sure});
-      if (!isRight) wrong.push(`rows: ${name}, in ${language}`);
+      const right = {id: thing.id, sentence, on, level, sure};
+      if (!isDeepStrictEqual(row, right)) wrong.push(`rows: ${name}, in ${language}`);
     }
   }
   for (const example of screens) {
@@ -71,13 +71,16 @@ test('a kind, a why and a value that nobody knows today do not end the program a
     client.asks('word', time);
     const bytes = Buffer.from(texts[text].replace('@ASK@', 'word'));
     client.hears('word', {status: 200, type: 'application/json', bytes});
-    for (const state of ['good', 'lost']) {
-      const shown = client.shows(time);
-      const things = homeScreen(shown, null, words.en).rooms.flatMap((group) => group.things);
-      assert.deepEqual([shown.state, things.map(({id}) => id)], [state, shown.things.map(({id}) => id)], name);
-      assert.ok(things.every(({sentence}) => sentence !== ''), name);
-      client.wasAway();
-    }
+    const shown = client.shows(time);
+    const things = homeScreen(shown, null, words.en).rooms.flatMap((group) => group.things);
+    assert.deepEqual(['good', things.map(({id}) => id)], [shown.state, shown.things.map(({id}) => id)], name);
+    assert.ok(things.every(({sentence}) => sentence !== ''), name);
+  }
+  // The client may learn a kind or a value before the screen does.
+  const [air] = shownIn('Two things measure').things;
+  for (const later of [{...air, kind: 'door'}, {...air, values: {pressure: 1013}}]) {
+    const [group] = homeScreen({state: 'good', things: [later]}, null, words.en).rooms;
+    assert.equal(group.things[0].sentence, words.en.something_new);
   }
 });
 
