@@ -32,7 +32,8 @@ export type WatchTools = Tools & {
 };
 export type Told = {shown: Shown; names: Names | null};
 
-// One for each session, and for one room or for the whole home, which is null.
+// One for each session, and for one room or for the whole home, which is null. tell is called at once, after every
+// answer, and every second.
 export function watchHome(site: string, room: string | null, tools: WatchTools, tell: (told: Told) => void) {
   const client = new HomeClient(site, room);
   const timers = new Map<string, () => void>(); // the ones that run, and what ends them
@@ -103,9 +104,9 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
 
   function closeLine() {
     endTimer('line');
-    const old = line;
+    const open = line;
     line = null; // first, because a line may say its end also when somebody closes it
-    old?.close();
+    open?.close();
   }
 
   // The line says only when to ask. Whatever else comes with a word is not looked at.
