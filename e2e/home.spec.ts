@@ -6,13 +6,14 @@ const KITCHEN: Room[] = [['Kitchen', [21.5, 45, 612], [['Ceiling', true, 75], ['
   ['Sink', false, 50], ['Shelf', true, 60, 'silent'], ['Door', true, 100, 'strange']]]];
 test.use({locale: 'de-DE'}); // The page has no words in this language. So it speaks English.
 
-// Opens the page, in which time stands still. home.open() says what is on its way. The server of the tests has no line,
-// so the page gets a 404 for it.
+// Opens the page, in which time stands still. home.open() says what is on its way, and home.wrong has every address that is
+// not the one of the test server. That server has no line, so the page gets a 404 for it.
 async function visit(page: Page, address: string, answers = inventedHome(KITCHEN).fetcher) {
-  const requests = new Set<Request>();
+  const [requests, wrong] = [new Set<Request>(), [] as string[]];
   const ends = (request: Request) => requests.delete(request);
   page.on('request', (request) => requests.add(request)).on('requestfinished', ends).on('requestfailed', ends);
-  const home = {answers, open: () => [...requests].map((request) => /\w+(?=\?|$)/.exec(request.url())![0]).sort()};
+  page.on('request', (request) => request.url().startsWith('http://127.0.0.1:4173/') || wrong.push(request.url()));
+  const home = {answers, wrong, open: () => [...requests].map((request) => /\w+(?=\?|$)/.exec(request.url())![0]).sort()};
   await page.route('**/api/home/v2/*?ask=*', async (route) => {
     const {pathname, search} = new URL(route.request().url());
     const answer = await home.answers(pathname + search, {});
@@ -56,7 +57,7 @@ for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as 
     const silent = isTurkish ? 'Cevap vermiyor. 12 dakika önce kapalıydı.' : 'It does not answer. 12 minutes ago it was off.';
     const about = isTurkish ? '2 lamba kapalı, 1 lambadan haber yok 18,4°, %46 nem' : '2 lamps are off, no word from 1 lamp 18.4°, 46% humidity';
     const page = await browser.newPage({viewport: {width, height: width === 390 ? 844 : 820}, colorScheme, locale});
-    await visit(page, '/home?invented');
+    const {wrong} = await visit(page, '/home?invented');
     const tile = page.getByRole('link', {name: `Yatak odası ${about}`, exact: true});
     const name = page.getByRole('heading', {name: 'Yatak odası'});
     await expect(page.getByText(isTurkish ? 'Bu uydurma bir ev.' : 'This is an invented home.')).toBeVisible();
@@ -85,7 +86,7 @@ for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as 
     await expect(name).toBeFocused();
     await expect(page.locator('button, input, [role]:not([role=status])')).toHaveCount(0);
     const errors = (await page.consoleMessages()).filter((message) => message.type() === 'error');
-    expect([...errors, ...await page.pageErrors()].map(String)).toEqual([]);
+    expect([...wrong, ...errors, ...await page.pageErrors()].map(String)).toEqual([]);
   });
 }
 
@@ -153,7 +154,7 @@ for (const [name, title, line, answers] of [
   await expect(page.getByRole('status')).toContainText(title);
   expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Stove|Sink|Shelf|Door|lamp|%|°|--level/i);
   await page.clock.runFor(60000);
-  expect([home.open(), lines < 2]).toEqual([[], true]);
+  expect([home.open(), home.wrong, lines < 2]).toEqual([[], [], true]);
 });
 test('the home is lost when somebody comes back to the page: everything looks old, and nothing has light', async ({page}) => {
   const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]).fetcher);
@@ -209,7 +210,7 @@ test('the page is left while it asks: the questions and the line end at once, an
   await expect.poll(home.open).toEqual([]);
   late.resolve();
   await page.clock.runFor(60000);
-  expect([home.open(), await page.pageErrors()]).toEqual([[], []]);
+  expect([home.open(), home.wrong, await page.pageErrors()]).toEqual([[], [], []]);
 });
 test('the names come later than the values: the rooms get them, and nothing jumps back to the start', async ({page}) => {
   const answers = inventedHome(KITCHEN).fetcher;
