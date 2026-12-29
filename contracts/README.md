@@ -4,7 +4,7 @@ What a home and its screens agree on. The panel and the app take these files as 
 
 | Files | What they are | Who uses them |
 | --- | --- | --- |
-| `home-2.md`, `home-2.json` | Version 2 of the home: what goes over the line between a home and a screen, and its examples | `home.ts`, `askHome.ts` |
+| `home-2.md`, `home-2.json` | Version 2 of the home: what goes over the line between a home and a screen, and its examples | `home.ts`, `askHome.ts`, `watchHome.ts` |
 | `home-words.json` | The words of the screen: all that a person can read, in each language | `homeScreen.ts` |
 | `home-screen.json` | The examples of the screen: what is shown, the names, the language, and what the screen says then. The rules stand on top | the test of `homeScreen.ts` |
 | `client-fixtures-v1.json`, `native-room-client-v1.json`, `native-room-client-evidence.md`, `reference.py` | Version 1 of the snapshot | the demo page and its tests |

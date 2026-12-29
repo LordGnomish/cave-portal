@@ -71,9 +71,17 @@ Every question is a GET, goes to the address from which the client itself came, 
 
 ## The open line
 
-Server-sent events, the usual form. Two of them: `changed`, with `{"rooms": ["room-1"]}`, and `here`, with `{}`, every 15 seconds. They never carry a value. After `changed` the client asks for the values. When nothing has come for 30 seconds, it asks once, and that answer says how things are.
+Server-sent events, the usual form. Two of them: `changed`, with `{"rooms": ["room-1"]}`, and `here`, with `{}`. They never carry a value. `here` comes as soon as the house listens for this client, and then every 15 seconds.
 
-The house asks before every word whether this session may still hear it, and ends the line when it may not. A client that hears the end asks again. Then it learns why. The line has no place where one could go on later: after a break the client asks for the values, and that is all that it needs.
+The client asks for the values:
+
+- after `changed`, and after the first word on a new line. So nothing falls between the line and the question,
+- when the line has ended, because the answer says why,
+- 30 seconds after the last good answer, whatever the line says. Things get old on the screen although nothing has changed, and only an answer makes them new again. So `holds` is longer than these 30 seconds, the time between two reports of the device, and 10 seconds for an answer, all together.
+
+When no word has come for 30 seconds, the line counts as ended, also when nobody has closed it. The client opens it again after 1 second, then after 2, 4, 8, and then always after 15. A word on the line sets that back. A question that was lost is asked again after the same times, for the values and for the names, each for itself, and a good answer sets it back.
+
+The house asks before every word whether this session may still hear it, and ends the line when it may not. The line has no place where one could go on later.
 
 ## What the house does with a question
 

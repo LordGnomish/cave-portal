@@ -69,7 +69,7 @@ export class HomeClient {
     this.#isLost = !isTaken;
   }
 
-  // Names do not get old, so the page keeps them itself. Null means that there are no new ones.
+  // Names do not get old, so watchHome.ts keeps them. Null means that there are no new ones.
   hearsNames(word: string, answer: Answer): Names | null {
     const {no, value} = judged(answer);
     if (no) this.#ends(no);
