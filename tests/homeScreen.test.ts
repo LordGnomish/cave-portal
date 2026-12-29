@@ -8,7 +8,7 @@ import {homeScreen} from '../src/lib/homeScreen.ts';
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const words = JSON.parse(read('contracts/home-words.json'));
-const {names, rows, screens} = JSON.parse(read('contracts/home-screen.json'));
+const {names, things, screens} = JSON.parse(read('contracts/home-screen.json'));
 const shownIn = (example: string) => screens.find(({name}: any) => name.startsWith(example)).shown;
 
 // Every text in a value, with the way to it.
@@ -20,17 +20,16 @@ function textsIn(value: any, way = ''): [string, string][] {
 test('the words and the examples of the screen are the same as in the app', () => {
   const sumOf = (name: string) => createHash('sha256').update(read(name)).digest('hex');
   assert.equal(sumOf('contracts/home-words.json'), '256e6af7ce036a91f5ae14ef8f4bf6b8e54e1a43ffd77be34c2a885ad936d67c');
-  assert.equal(sumOf('contracts/home-screen.json'), 'dcf4c84921e31d1fb00745a418581d78e9d167d2767c974d5a4365a774d1adcc');
+  assert.equal(sumOf('contracts/home-screen.json'), 'f629654aef50fbbcfd5d9e7d35a194e74d2bca716faef02bc0e15c13262f82e8');
 });
 
 test('every example of contracts/home-screen.json, in both lists', () => {
   const wrong: string[] = [];
-  for (const {name, thing, says, on, level, sure} of rows) {
+  for (const {name, thing, says, row} of things) {
     for (const [language, sentence] of Object.entries(says)) {
-      const {rooms: [group]} = homeScreen({state: 'good', things: [thing]}, null, words[language]);
-      const {name: _, ...row} = group.things[0];
-      const right = {id: thing.id, sentence, on, level, sure};
-      if (!isDeepStrictEqual(row, right)) wrong.push(`rows: ${name}, in ${language}`);
+      const [{air, things: rows}] = homeScreen({state: 'good', things: [thing]}, null, words[language]).rooms;
+      const right = row ? [null, [{id: thing.id, name: words[language].nameless[row.kind], sentence, ...row}]] : [sentence, []];
+      if (!isDeepStrictEqual([air, rows], right)) wrong.push(`things: ${name}, in ${language}`);
     }
   }
   for (const example of screens) {
@@ -64,6 +63,9 @@ test('the things are changed after the call, and what came back stays as it was'
 
 test('a kind, a why and a value that nobody knows today do not end the program and are not hidden: '
   + 'every good answer of contracts/home-2.json is on the screen', () => {
+  // Every thing says its sentence once: in the air of its room, or in a row.
+  const sentencesFor = (shown: any) => homeScreen(shown, null, words.en).rooms.flatMap(({air, things}) =>
+    [...(air?.split('\n') ?? []), ...things.map(({sentence}) => sentence)]);
   const {texts, values} = JSON.parse(read('contracts/home-2.json'));
   const time = {stopwatch: 0, clock: 0};
   for (const {name, text, room = 'room-1'} of values.filter(({good}: any) => good)) {
@@ -72,15 +74,12 @@ test('a kind, a why and a value that nobody knows today do not end the program a
     const bytes = Buffer.from(texts[text].replace('@ASK@', 'word'));
     client.hears('word', {status: 200, type: 'application/json', bytes});
     const shown = client.shows(time);
-    const things = homeScreen(shown, null, words.en).rooms.flatMap((group) => group.things);
-    assert.deepEqual(['good', things.map(({id}) => id)], [shown.state, shown.things.map(({id}) => id)], name);
-    assert.ok(things.every(({sentence}) => sentence !== ''), name);
+    assert.deepEqual([shown.state, sentencesFor(shown).filter(Boolean).length], ['good', shown.things.length], name);
   }
   // The client may learn a kind or a value before the screen does.
   const [air] = shownIn('Two things measure').things;
   for (const later of [{...air, kind: 'door'}, {...air, values: {pressure: 1013}}]) {
-    const [group] = homeScreen({state: 'good', things: [later]}, null, words.en).rooms;
-    assert.equal(group.things[0].sentence, words.en.something_new);
+    assert.deepEqual(sentencesFor({state: 'good', things: [later]}), [words.en.something_new]);
   }
 });
 
@@ -103,7 +102,7 @@ test('it has no network, no clock and no timer, and no word of its own', () => {
     typeof value === 'string' ? value.replace(/[^{}]+(?=\{|$)/g, '·') : value);
   const numbered = JSON.parse(JSON.stringify(names.ev), (key, value) => key === 'name' ? '7' : value);
   for (const {shown} of screens) {
-    const texts = textsIn(homeScreen(shown, numbered, dots)).filter(([way]) => !way.endsWith('/id'));
+    const texts = textsIn(homeScreen(shown, numbered, dots)).filter(([way]) => !/\/(id|kind)$/.test(way));
     for (const [way, text] of texts) assert.match(text, /^[·\d\n-]*$/, way);
   }
 });

@@ -1,11 +1,12 @@
-// What the screen of a home says. A page calls homeScreen with what the client shows, with the names
-// or null, and with one language out of contracts/home-words.json, where all the words are. The rules
-// and the examples are in contracts/home-screen.json, and the app does the same with both files.
-// There is no network in here, no clock and no timer, and nothing in here throws.
+// What the screen of a home says. A page calls homeScreen with what the client shows, the names or null, and one
+// language out of contracts/home-words.json. The rules and the examples are in contracts/home-screen.json, and the
+// app does the same with both files. There is no network in here, no clock and no timer, and nothing throws.
 import {called, type Names, type Shown, type ShownThing} from './home.ts';
 
+// A page draws a lamp with its light, and all the rest as plain text. Every kind that is not known here is other.
+type Kind = 'lamp' | 'air' | 'other';
 // On and level say how a thing was when somebody last knew it. Only what is sure is so now.
-export type Row = {id: string; name: string; sentence: string; on: boolean | null; level: number; sure: boolean};
+export type Row = {id: string; kind: Kind; name: string; sentence: string; on: boolean | null; level: number; sure: boolean};
 // The id is null for the group of all things that have no name yet.
 export type Room = {id: string | null; name: string; sentence: string; air: string | null; brightness: number; things: Row[]};
 type Notice = {title: string; sentence: string};
@@ -24,7 +25,7 @@ export type Words = {
   air: {temperature: string; humidity: string; co2: string; between: string; before: string};
   two_rooms: string;
   more_rooms: Counted;
-  nameless: {group: string; lamp: string; air: string; other: string};
+  nameless: Record<Kind | 'group', string>;
   empty_room: string;
   notices: Record<Exclude<Shown['state'], 'good'>, Notice>;
 };
@@ -36,9 +37,11 @@ export function homeScreen({state, things}: Shown, names: Names | null, words: W
   if (state === 'signed_out' || state === 'not_allowed') return {headline: '', underline: '', notice, rooms: []};
 
   const isLost = state === 'lost';
+  // What stands in the air of a room is not repeated as a row. Without a value there is no line, but a row.
+  const hasLine = ({kind, values}: ShownThing) => kind === 'air' && values !== null;
   const room = (id: string | null, name: string, inside: ShownThing[]): Room => {
-    const rows = inside.map((thing) => rowOf(thing, names, words));
-    const lines = inside.filter(({kind, values}) => kind === 'air' && values).map((thing) => sentenceOf(thing, words));
+    const lines = inside.filter(hasLine).map((thing) => sentenceOf(thing, words));
+    const rows = inside.filter((thing) => !hasLine(thing)).map((thing) => rowOf(thing, names, words));
     return {
       id,
       name,
@@ -82,21 +85,23 @@ function roomsWithLight(rooms: Room[], words: Words): string {
 }
 
 function rowOf(thing: ShownThing, names: Names | null, words: Words): Row {
-  const {id, kind, stands, values} = thing;
-  const isLamp = kind === 'lamp';
-  const on = isLamp && typeof values?.on === 'boolean' ? values.on : null;
+  const {id, stands, values} = thing;
+  const kind = thing.kind === 'lamp' || thing.kind === 'air' ? thing.kind : 'other';
+  const on = kind === 'lamp' && typeof values?.on === 'boolean' ? values.on : null;
   return {
     id,
-    name: called(names, thing).name ?? words.nameless[isLamp || kind === 'air' ? kind : 'other'],
+    kind,
+    name: called(names, thing).name ?? words.nameless[kind],
     sentence: sentenceOf(thing, words),
     on,
     level: on ? light(values?.brightness) : 0,
-    sure: stands === 'new' && (!isLamp || on !== null),
+    sure: stands === 'new' && on !== null,
   };
 }
 
 // What is on is never at 0. When nobody knows how bright it is, it is drawn with full light.
 const light = (brightness: unknown) => typeof brightness === 'number' ? Math.max(1, Math.round(brightness)) : 100;
+const percent = (value: number, {numbers}: Words) => filled(numbers.percent, {n: String(Math.round(value))});
 
 function sentenceOf({kind, stands, age, values, why}: ShownThing, words: Words): string {
   if (kind !== 'lamp' && kind !== 'air') return words.something_new;
@@ -139,8 +144,6 @@ function oneDigit(value: number, {numbers}: Words): string {
   const sign = value < 0 && tenths > 0 ? '-' : '';
   return `${sign}${Math.floor(tenths / 10)}${numbers.point}${tenths % 10}`;
 }
-
-const percent = (value: number, {numbers}: Words) => filled(numbers.percent, {n: String(Math.round(value))});
 
 // The words name the rule for counting. This version knows one of them.
 function counted(forms: Counted, n: number, {numbers}: Words, places: Record<string, string> = {}): string {
