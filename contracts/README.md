@@ -1,4 +1,19 @@
-# Proposed shared Cave client snapshot contract v1
+# Contracts
+
+What a home and its screens agree on. The panel and the app take these files as they are.
+
+| Files | What they are | Who uses them |
+| --- | --- | --- |
+| `home-2.md`, `home-2.json` | Version 2 of the home: what goes over the line between a home and a screen, and its examples | `home.ts`, `askHome.ts` |
+| `home-words.json` | The words of the screen: all that a person can read, in each language | `homeScreen.ts` |
+| `home-screen.json` | The examples of the screen: what is shown, the names, the language, and what the screen says then. The rules stand on top | the test of `homeScreen.ts` |
+| `client-fixtures-v1.json`, `native-room-client-v1.json`, `native-room-client-evidence.md`, `reference.py` | Version 1 of the snapshot | the demo page and its tests |
+
+Version 2, the words and the examples are what is used from now on. The page that draws them is not here yet. Version 1 goes away together with the demo page, and nothing new is built on it.
+
+Another language is one more part of `home-words.json`, with the same keys and the same places, such as `{n}`. It needs no line of code, as long as it counts by the rule `one-other`. Whoever changes the words or the examples changes them in the app too: a test holds their checksums.
+
+## Version 1 of the snapshot
 
 Fixture-only contract, not a deployed API or authentication mechanism. Source-of-truth synthetic fixture and reference checker are identical in the public web and iOS products; Python is a test reference only, not a native product runtime dependency. Native clients must independently implement and pass the same contract.
 
