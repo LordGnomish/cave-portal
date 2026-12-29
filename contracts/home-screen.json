@@ -1,0 +1,220 @@
+{
+"how_to_read_this": [
+"The panel and the app take this file and home-words.json as they are, and both have to say what stands here. What is shown has the form of home-2.md: a thing is new, old, unknown or strange, and its age is in seconds.",
+"rows: each is one thing in a good home without names, and what its row says: the sentence in each language, and on, level and sure, which are the same in all of them.",
+"screens: each is one whole call. language is a part of home-words.json. names is one of the names in this file, or null when the client has none. says is all that comes back. Only the things of a room are shorter here: the name, a colon and the sentence.",
+"Words: a text has places such as {n}. All places of a text are filled in one go, so a name with a brace stays as it is. A counted text has two forms. The rule one-other takes the form one for the number 1, and the form other for all the rest.",
+"Numbers: a half goes up. Below zero the amount is rounded, and the minus stands in front of it, but never in front of 0.0. Nothing stands between the thousands.",
+"Time: less than 60 seconds is a moment. Then come whole minutes, whole hours and whole days, and what is left over is not said.",
+"sure: only what is new. A lamp that does not say if it is on is not sure, although it is new. level is 0 when it is off or nobody knows if it is on, and 100 when it is on and nobody knows how bright.",
+"The headline counts all lamps, and the sentence of a room counts the lamps in it in the same way. When the home is lost, both speak of the past. Then a lamp counts when the home stood behind it the last time, so when it has no why.",
+"brightness of a room is the level of the brightest lamp in it that is surely on, or 0.",
+"air has one line for each thing that measures, with a line break between two of them. The line is the sentence of the thing. A thing of which nothing is known has no line.",
+"The group without a name stands at the end, and its id is null. A thing is in it when the names do not know it with the same id, room and kind. The underline never names this group.",
+"The headline is empty when there is nothing to count: when the state is nothing, signed_out or not_allowed."
+],
+"names": {
+"kitchen": {"rooms": [{"id": "room-1", "name": "Kitchen"}], "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "name": "Ceiling", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "name": "Table", "can": {"dim_from": null, "dim_step": null}},
+  {"id": "air-1", "room": "room-1", "kind": "air", "name": "Window", "can": {}},
+  {"id": "air-2", "room": "room-1", "kind": "air", "name": "Shelf", "can": {}}]},
+"mutfak": {"rooms": [{"id": "room-1", "name": "Mutfak"}], "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "name": "Tavan", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "name": "Masa", "can": {"dim_from": null, "dim_step": null}}]},
+"home": {"rooms": [{"id": "room-1", "name": "Living room"}, {"id": "room-2", "name": "Kitchen"}, {"id": "room-3", "name": "Bedroom"}, {"id": "room-4", "name": "Bath"}], "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "name": "Ceiling", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-2", "room": "room-2", "kind": "lamp", "name": "Table", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-3", "room": "room-3", "kind": "lamp", "name": "Bed", "can": {"dim_from": 1, "dim_step": 1}}]},
+"ev": {"rooms": [{"id": "room-1", "name": "Salon"}, {"id": "room-2", "name": "Mutfak"}, {"id": "room-3", "name": "Yatak odası"}, {"id": "room-4", "name": "Banyo"}], "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "name": "Tavan", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "name": "Köşe", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-3", "room": "room-2", "kind": "lamp", "name": "Masa", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-4", "room": "room-2", "kind": "lamp", "name": "Tezgâh", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-5", "room": "room-3", "kind": "lamp", "name": "Yatak", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-6", "room": "room-4", "kind": "lamp", "name": "Ayna", "can": {"dim_from": null, "dim_step": null}}]},
+"signs": {"rooms": [{"id": "room-1", "name": "{second}"}, {"id": "room-2", "name": "<b>$&</b> {n}"}, {"id": "room-3", "name": "Hall"}], "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "name": "{ago}", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-2", "room": "room-2", "kind": "lamp", "name": "<i>", "can": {"dim_from": 1, "dim_step": 1}},
+  {"id": "lamp-3", "room": "room-3", "kind": "lamp", "name": "Door", "can": {"dim_from": 1, "dim_step": 1}}]}
+},
+"rows": [
+{"name": "A new lamp that is on says how bright it is, in whole percent: 72.4 is 72", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 72.4}, "why": null},
+ "says": {"en": "72%", "tr": "%72"}, "on": true, "level": 72, "sure": true},
+{"name": "A half goes up: 72.5 is 73", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 72.5}, "why": null},
+ "says": {"en": "73%", "tr": "%73"}, "on": true, "level": 73, "sure": true},
+{"name": "A lamp that is on at 0.4 percent does not say 0 percent: what is more than 0 is at least 1", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 0.4}, "why": null},
+ "says": {"en": "1%", "tr": "%1"}, "on": true, "level": 1, "sure": true},
+{"name": "It is on and says 0 percent itself: this too is said as 1, because it is on", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 0}, "why": null},
+ "says": {"en": "1%", "tr": "%1"}, "on": true, "level": 1, "sure": true},
+{"name": "It is on and nobody knows how bright: it says only that it is on, and is drawn with full light", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": null}, "why": null},
+ "says": {"en": "On", "tr": "Açık"}, "on": true, "level": 100, "sure": true},
+{"name": "It is off, and says nothing about the 80: that is only how bright it would be", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": false, "brightness": 80}, "why": null},
+ "says": {"en": "Off", "tr": "Kapalı"}, "on": false, "level": 0, "sure": true},
+{"name": "It is new, but does not say if it is on: nobody knows, so it is not sure", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": null, "brightness": 40}, "why": null},
+ "says": {"en": "Not clear if it is on", "tr": "Açık mı kapalı mı belli değil"}, "on": null, "level": 0, "sure": false},
+{"name": "What is old says the reason first, and then since when and how it was: 720 seconds are 12 minutes", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 720, "values": {"on": false, "brightness": 80}, "why": "silent"},
+ "says": {"en": "It does not answer. 12 minutes ago it was off.", "tr": "Cevap vermiyor. 12 dakika önce kapalıydı."}, "on": false, "level": 0, "sure": false},
+{"name": "Old without a reason, and 59 seconds are still a moment. The 60 is how it was, so it is not sure", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 59, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "A moment ago it was on.", "tr": "Az önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "60 seconds are 1 minute, and not 1 minutes", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 60, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "1 minute ago it was on.", "tr": "1 dakika önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "One second is missing to the hour, so it is 59 minutes", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 3599, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "59 minutes ago it was on.", "tr": "59 dakika önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "3600 seconds are 1 hour", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 3600, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "1 hour ago it was on.", "tr": "1 saat önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "One second is missing to the day, so it is 23 hours", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 86399, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "23 hours ago it was on.", "tr": "23 saat önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "86400 seconds are 1 day", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 86400, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "1 day ago it was on.", "tr": "1 gün önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "One second is missing to 3 days, so it is 2 days", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 259199, "values": {"on": true, "brightness": 60}, "why": null},
+ "says": {"en": "2 days ago it was on.", "tr": "2 gün önce açıktı."}, "on": true, "level": 60, "sure": false},
+{"name": "The reason apart: the part of the home that asks the lamp does not run", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 7200, "values": {"on": true, "brightness": 35}, "why": "apart"},
+ "says": {"en": "The home cannot ask it right now. 2 hours ago it was on.", "tr": "Ev şu an ona soramıyor. 2 saat önce açıktı."}, "on": true, "level": 35, "sure": false},
+{"name": "The reason unfit: it is young, but the home does not stand behind it, so it is old", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 3, "values": {"on": true, "brightness": null}, "why": "unfit"},
+ "says": {"en": "What it says cannot be true. A moment ago it was on.", "tr": "Söylediği doğru olamaz. Az önce açıktı."}, "on": true, "level": 100, "sure": false},
+{"name": "A reason that nobody knows today: the word is not shown, and it is said that the reason is not known", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 7200, "values": {"on": false, "brightness": null}, "why": "moved"},
+ "says": {"en": "Something is not right, and nobody knows why. 2 hours ago it was off.", "tr": "Bir şey yolunda değil, nedeni bilinmiyor. 2 saat önce kapalıydı."}, "on": false, "level": 0, "sure": false},
+{"name": "Old, and even then it did not say if it was on", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 300, "values": {"on": null, "brightness": 40}, "why": "silent"},
+ "says": {"en": "It does not answer. 5 minutes ago it was not clear if it was on.", "tr": "Cevap vermiyor. 5 dakika önce açık mıydı kapalı mıydı belli değil."}, "on": null, "level": 0, "sure": false},
+{"name": "What is unknown says the reason only. Here: it was not heard since the home has started", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "unknown", "age": null, "values": null, "why": "unseen"},
+ "says": {"en": "No word from it yet.", "tr": "Ondan henüz haber yok."}, "on": null, "level": 0, "sure": false},
+{"name": "Unknown, with a reason that nobody knows today. Many programs know the word constructor by themselves", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "unknown", "age": null, "values": null, "why": "constructor"},
+ "says": {"en": "Something is not right, and nobody knows why.", "tr": "Bir şey yolunda değil, nedeni bilinmiyor."}, "on": null, "level": 0, "sure": false},
+{"name": "Unknown without a reason: the lamp says only a value that nobody knows today, and that is something new", "thing": {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "unknown", "age": null, "values": null, "why": null},
+ "says": {"en": "Something new, not known here yet.", "tr": "Yeni bir şey, burada henüz bilinmiyor."}, "on": null, "level": 0, "sure": false},
+{"name": "A kind that nobody knows today is something new, and the word for it is not shown", "thing": {"id": "door-1", "room": "room-1", "kind": "door", "stands": "strange", "age": null, "values": null, "why": null},
+ "says": {"en": "Something new, not known here yet.", "tr": "Yeni bir şey, burada henüz bilinmiyor."}, "on": null, "level": 0, "sure": false},
+{"name": "The air says all that it knows. It is neither on nor off, and it is new, so it is sure", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": 21.5, "humidity": 45, "co2": 612}, "why": null},
+ "says": {"en": "21.5°, 45% humidity, CO2 612", "tr": "21,5°, %45 nem, CO2 612"}, "on": null, "level": 0, "sure": true},
+{"name": "What is not known is left out. A temperature always has one digit behind the point: 21 is 21.0", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": 21, "humidity": null, "co2": null}, "why": null},
+ "says": {"en": "21.0°", "tr": "21,0°"}, "on": null, "level": 0, "sure": true},
+{"name": "A half goes up here too: 21.45 is 21.5", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": 21.45, "humidity": null, "co2": null}, "why": null},
+ "says": {"en": "21.5°", "tr": "21,5°"}, "on": null, "level": 0, "sure": true},
+{"name": "Below zero the amount is rounded, and the minus stays: -5.25 is -5.3", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": -5.25, "humidity": null, "co2": null}, "why": null},
+ "says": {"en": "-5.3°", "tr": "-5,3°"}, "on": null, "level": 0, "sure": true},
+{"name": "-0.04 is 0.0, and a zero has no minus", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": -0.04, "humidity": null, "co2": null}, "why": null},
+ "says": {"en": "0.0°", "tr": "0,0°"}, "on": null, "level": 0, "sure": true},
+{"name": "Humidity is a whole number: 45.5 is 46", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": null, "humidity": 45.5, "co2": null}, "why": null},
+ "says": {"en": "46% humidity", "tr": "%46 nem"}, "on": null, "level": 0, "sure": true},
+{"name": "CO2 is a whole number too, and nothing stands between its digits: 1204.5 is 1205", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": null, "humidity": null, "co2": 1204.5}, "why": null},
+ "says": {"en": "CO2 1205", "tr": "CO2 1205"}, "on": null, "level": 0, "sure": true},
+{"name": "0 is known, so it is said", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": 0, "humidity": 0, "co2": 0}, "why": null},
+ "says": {"en": "0.0°, 0% humidity, CO2 0", "tr": "0,0°, %0 nem, CO2 0"}, "on": null, "level": 0, "sure": true},
+{"name": "Old air says the reason, since when and how it was, as an old lamp does", "thing": {"id": "air-1", "room": "room-1", "kind": "air", "stands": "old", "age": 720, "values": {"temperature": 21.5, "humidity": 45, "co2": null}, "why": "silent"},
+ "says": {"en": "It does not answer. 12 minutes ago it was 21.5°, 45% humidity.", "tr": "Cevap vermiyor. 12 dakika önce 21,5°, %45 nem ölçüldü."}, "on": null, "level": 0, "sure": false}
+],
+"screens": [
+{"name": "Six lamps are on in four rooms: two rooms by name, and how many more. The brightest lamp counts for its room, and the things stay in the order of the answer", "language": "tr", "names": "ev", "shown": {"state": "good", "things": [
+  {"id": "lamp-6", "room": "room-4", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": null}, "why": null},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 72}, "why": null},
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 30}, "why": null},
+  {"id": "lamp-3", "room": "room-2", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 15}, "why": null},
+  {"id": "lamp-4", "room": "room-2", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 50}, "why": null},
+  {"id": "lamp-5", "room": "room-3", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 8}, "why": null}]},
+ "says": {"headline": "6 lamba açık", "underline": "Salon, Mutfak ve 2 oda daha", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Salon", "sentence": "2 lamba açık", "air": null, "brightness": 72, "things": ["Köşe: %72", "Tavan: %30"]},
+  {"id": "room-2", "name": "Mutfak", "sentence": "2 lamba açık", "air": null, "brightness": 50, "things": ["Masa: %15", "Tezgâh: %50"]},
+  {"id": "room-3", "name": "Yatak odası", "sentence": "1 lamba açık", "air": null, "brightness": 8, "things": ["Yatak: %8"]},
+  {"id": "room-4", "name": "Banyo", "sentence": "1 lamba açık", "air": null, "brightness": 100, "things": ["Ayna: Açık"]}]}},
+{"name": "Three rooms: 1 more room, and not 1 more rooms. They stay in the order of the names. Nobody has said anything about the bath", "language": "en", "names": "home", "shown": {"state": "good", "things": [
+  {"id": "lamp-3", "room": "room-3", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 5}, "why": null},
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 40}, "why": null},
+  {"id": "lamp-2", "room": "room-2", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 60}, "why": null}]},
+ "says": {"headline": "3 lamps are on", "underline": "Living room, Kitchen and 1 more room", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Living room", "sentence": "1 lamp is on", "air": null, "brightness": 40, "things": ["Ceiling: 40%"]},
+  {"id": "room-2", "name": "Kitchen", "sentence": "1 lamp is on", "air": null, "brightness": 60, "things": ["Table: 60%"]},
+  {"id": "room-3", "name": "Bedroom", "sentence": "1 lamp is on", "air": null, "brightness": 5, "things": ["Bed: 5%"]},
+  {"id": "room-4", "name": "Bath", "sentence": "Nothing to show yet", "air": null, "brightness": 0, "things": []}]}},
+{"name": "Two rooms with light, both by name. The bedroom is not one of them, because its lamp is off", "language": "tr", "names": "ev", "shown": {"state": "good", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 40}, "why": null},
+  {"id": "lamp-3", "room": "room-2", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 60}, "why": null},
+  {"id": "lamp-5", "room": "room-3", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": false, "brightness": 8}, "why": null}]},
+ "says": {"headline": "2 lamba açık", "underline": "Salon ve Mutfak", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Salon", "sentence": "1 lamba açık", "air": null, "brightness": 40, "things": ["Tavan: %40"]},
+  {"id": "room-2", "name": "Mutfak", "sentence": "1 lamba açık", "air": null, "brightness": 60, "things": ["Masa: %60"]},
+  {"id": "room-3", "name": "Yatak odası", "sentence": "Hepsi kapalı", "air": null, "brightness": 0, "things": ["Yatak: Kapalı"]},
+  {"id": "room-4", "name": "Banyo", "sentence": "Henüz gösterecek bir şey yok", "air": null, "brightness": 0, "things": []}]}},
+{"name": "One lamp, and not one lamps", "language": "en", "names": "kitchen", "shown": {"state": "good", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 72}, "why": null}]},
+ "says": {"headline": "1 lamp is on", "underline": "Kitchen", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "1 lamp is on", "air": null, "brightness": 72, "things": ["Ceiling: 72%"]}]}},
+{"name": "All lamps are surely off, so there is no room to name", "language": "tr", "names": "mutfak", "shown": {"state": "good", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": false, "brightness": 72}, "why": null},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": false, "brightness": null}, "why": null}]},
+ "says": {"headline": "Hepsi kapalı", "underline": "", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Mutfak", "sentence": "Hepsi kapalı", "air": null, "brightness": 0, "things": ["Tavan: Kapalı", "Masa: Kapalı"]}]}},
+{"name": "An old lamp that was on is never counted as on, and its sentence is in the past. So nobody says that all lamps are off", "language": "en", "names": "kitchen", "shown": {"state": "good", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 720, "values": {"on": true, "brightness": 80}, "why": null},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": false, "brightness": null}, "why": null}]},
+ "says": {"headline": "1 lamp is off, no word from 1 lamp", "underline": "", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "1 lamp is off, no word from 1 lamp", "air": null, "brightness": 0, "things": ["Ceiling: 12 minutes ago it was on.", "Table: Off"]}]}},
+{"name": "A lamp that is on, and one that does not say if it is on. The second one is not sure, although it is new", "language": "tr", "names": "mutfak", "shown": {"state": "good", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 45}, "why": null},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": null, "brightness": 90}, "why": null}]},
+ "says": {"headline": "1 lamba açık, 1 lambadan haber yok", "underline": "Mutfak", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Mutfak", "sentence": "1 lamba açık, 1 lambadan haber yok", "air": null, "brightness": 45, "things": ["Tavan: %45", "Masa: Açık mı kapalı mı belli değil"]}]}},
+{"name": "The home is lost: how many were on. Nothing is sure now, so no room has light", "language": "tr", "names": "mutfak", "shown": {"state": "lost", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 95, "values": {"on": true, "brightness": 45}, "why": null},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "old", "age": 95, "values": {"on": true, "brightness": null}, "why": null}]},
+ "says": {"headline": "2 lamba açıktı", "underline": "", "notice": {"title": "Eve ulaşılamıyor", "sentence": "Yeniden deneniyor, o zamana kadar en son bilineni görüyorsun."}, "rooms": [
+  {"id": "room-1", "name": "Mutfak", "sentence": "2 lamba açıktı", "air": null, "brightness": 0, "things": ["Tavan: 1 dakika önce açıktı.", "Masa: 1 dakika önce açıktı."]}]}},
+{"name": "The home is lost, and all lamps were off", "language": "en", "names": "kitchen", "shown": {"state": "lost", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 95, "values": {"on": false, "brightness": 45}, "why": null},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "old", "age": 95, "values": {"on": false, "brightness": null}, "why": null}]},
+ "says": {"headline": "All lamps were off", "underline": "", "notice": {"title": "The home cannot be reached", "sentence": "It is being tried again, and until then you see how it was."}, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "All lamps were off", "air": null, "brightness": 0, "things": ["Ceiling: 1 minute ago it was off.", "Table: 1 minute ago it was off."]}]}},
+{"name": "The home is lost, and one lamp was silent for a day already. Nobody knows if that one was still on, so it does not count", "language": "en", "names": "kitchen", "shown": {"state": "lost", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "old", "age": 86400, "values": {"on": true, "brightness": 45}, "why": "silent"},
+  {"id": "lamp-2", "room": "room-1", "kind": "lamp", "stands": "old", "age": 95, "values": {"on": false, "brightness": null}, "why": null}]},
+ "says": {"headline": "1 lamp was off, no word from 1 lamp", "underline": "", "notice": {"title": "The home cannot be reached", "sentence": "It is being tried again, and until then you see how it was."}, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "1 lamp was off, no word from 1 lamp", "air": null, "brightness": 0, "things": ["Ceiling: It does not answer. 1 day ago it was on.", "Table: 1 minute ago it was off."]}]}},
+{"name": "No lamp at all, and air of which nothing is known: it has no line", "language": "en", "names": "kitchen", "shown": {"state": "good", "things": [
+  {"id": "air-1", "room": "room-1", "kind": "air", "stands": "unknown", "age": null, "values": null, "why": "unseen"}]},
+ "says": {"headline": "There is no lamp here", "underline": "", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "There is no lamp here", "air": null, "brightness": 0, "things": ["Window: No word from it yet."]}]}},
+{"name": "Two things measure in one room: each has its own line, and the old one says since when", "language": "en", "names": "kitchen", "shown": {"state": "good", "things": [
+  {"id": "air-1", "room": "room-1", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": 21.5, "humidity": 45, "co2": null}, "why": null},
+  {"id": "air-2", "room": "room-1", "kind": "air", "stands": "old", "age": 720, "values": {"temperature": 19, "humidity": null, "co2": null}, "why": null}]},
+ "says": {"headline": "There is no lamp here", "underline": "", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "There is no lamp here", "air": "21.5°, 45% humidity\n12 minutes ago it was 19.0°.", "brightness": 0, "things": ["Window: 21.5°, 45% humidity", "Shelf: 12 minutes ago it was 19.0°."]}]}},
+{"name": "Three things have no name: the names know one in another room, one of another kind, and one not at all. They stand at the end", "language": "en", "names": "kitchen", "shown": {"state": "good", "things": [
+  {"id": "lamp-2", "room": "room-7", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 90}, "why": null},
+  {"id": "air-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": false, "brightness": null}, "why": null},
+  {"id": "lamp-9", "room": "room-1", "kind": "lamp", "stands": "unknown", "age": null, "values": null, "why": "unseen"},
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 20}, "why": null}]},
+ "says": {"headline": "2 lamps are on, no word from 1 lamp", "underline": "Kitchen", "notice": null, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "1 lamp is on", "air": null, "brightness": 20, "things": ["Ceiling: 20%"]},
+  {"id": null, "name": "No name yet", "sentence": "1 lamp is on, no word from 1 lamp", "air": null, "brightness": 90, "things": ["Lamp: 90%", "Lamp: Off", "Lamp: No word from it yet."]}]}},
+{"name": "The client has no names yet: everything is in the group without a name, also a kind that nobody knows today", "language": "tr", "names": null, "shown": {"state": "good", "things": [
+  {"id": "door-1", "room": "room-1", "kind": "door", "stands": "strange", "age": null, "values": null, "why": null},
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "unknown", "age": null, "values": null, "why": "unseen"},
+  {"id": "lamp-2", "room": "room-2", "kind": "lamp", "stands": "unknown", "age": null, "values": null, "why": "silent"},
+  {"id": "air-1", "room": "room-2", "kind": "air", "stands": "new", "age": 20, "values": {"temperature": 19, "humidity": null, "co2": null}, "why": null}]},
+ "says": {"headline": "2 lambadan haber yok", "underline": "", "notice": null, "rooms": [
+  {"id": null, "name": "Henüz adı olmayanlar", "sentence": "2 lambadan haber yok", "air": "19,0°", "brightness": 0, "things": ["Bir şey: Yeni bir şey, burada henüz bilinmiyor.", "Lamba: Ondan henüz haber yok.", "Lamba: Cevap vermiyor.", "Hava: 19,0°"]}]}},
+{"name": "Names with < and with braces come out as they are, and never fill a place that was meant for something else", "language": "en", "names": "signs", "shown": {"state": "good", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 10}, "why": null},
+  {"id": "lamp-2", "room": "room-2", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 20}, "why": null},
+  {"id": "lamp-3", "room": "room-3", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 30}, "why": null}]},
+ "says": {"headline": "3 lamps are on", "underline": "{second}, <b>$&</b> {n} and 1 more room", "notice": null, "rooms": [
+  {"id": "room-1", "name": "{second}", "sentence": "1 lamp is on", "air": null, "brightness": 10, "things": ["{ago}: 10%"]},
+  {"id": "room-2", "name": "<b>$&</b> {n}", "sentence": "1 lamp is on", "air": null, "brightness": 20, "things": ["<i>: 20%"]},
+  {"id": "room-3", "name": "Hall", "sentence": "1 lamp is on", "air": null, "brightness": 30, "things": ["Door: 30%"]}]}},
+{"name": "Nothing is known yet, only the names: nobody says that there is no lamp", "language": "en", "names": "kitchen", "shown": {"state": "nothing", "things": []},
+ "says": {"headline": "", "underline": "", "notice": {"title": "No word from the home yet", "sentence": "It is being asked, please wait a moment."}, "rooms": [
+  {"id": "room-1", "name": "Kitchen", "sentence": "Nothing to show yet", "air": null, "brightness": 0, "things": []}]}},
+{"name": "Nothing is known yet, not even the names", "language": "tr", "names": null, "shown": {"state": "nothing", "things": []},
+ "says": {"headline": "", "underline": "", "notice": {"title": "Evden henüz haber yok", "sentence": "Eve soruluyor, biraz bekle."}, "rooms": []}},
+{"name": "Signed out: nothing of the home comes back, also when a lamp and the names were handed in by mistake", "language": "en", "names": "kitchen", "shown": {"state": "signed_out", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 72}, "why": null}]},
+ "says": {"headline": "", "underline": "", "notice": {"title": "You are signed out", "sentence": "Sign in again to see your home."}, "rooms": []}},
+{"name": "Signed out, in Turkish", "language": "tr", "names": null, "shown": {"state": "signed_out", "things": []},
+ "says": {"headline": "", "underline": "", "notice": {"title": "Oturumun kapandı", "sentence": "Evini görmek için yeniden giriş yap."}, "rooms": []}},
+{"name": "Not allowed: nothing of the home comes back here either", "language": "tr", "names": "mutfak", "shown": {"state": "not_allowed", "things": [
+  {"id": "lamp-1", "room": "room-1", "kind": "lamp", "stands": "new", "age": 3, "values": {"on": true, "brightness": 72}, "why": null}]},
+ "says": {"headline": "", "underline": "", "notice": {"title": "Burayı görme iznin yok", "sentence": "Eve bakan kişiden sana izin vermesini iste."}, "rooms": []}},
+{"name": "Not allowed, in English", "language": "en", "names": null, "shown": {"state": "not_allowed", "things": []},
+ "says": {"headline": "", "underline": "", "notice": {"title": "You cannot see this", "sentence": "Ask the person who looks after the home to let you in."}, "rooms": []}}
+]
+}

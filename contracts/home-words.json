@@ -1,0 +1,130 @@
+{
+"en": {
+  "numbers": {"counting": "one-other", "point": ".", "percent": "{n}%"},
+  "ago": {
+    "moment": "A moment ago",
+    "minutes": {"one": "{n} minute ago", "other": "{n} minutes ago"},
+    "hours": {"one": "{n} hour ago", "other": "{n} hours ago"},
+    "days": {"one": "{n} day ago", "other": "{n} days ago"}
+  },
+  "reasons": {
+    "silent": "It does not answer.",
+    "apart": "The home cannot ask it right now.",
+    "unseen": "No word from it yet.",
+    "unfit": "What it says cannot be true.",
+    "other": "Something is not right, and nobody knows why."
+  },
+  "reason_first": "{reason} {sentence}",
+  "something_new": "Something new, not known here yet.",
+  "lamp": {
+    "now": {
+      "on": "On",
+      "off": "Off",
+      "unclear": "Not clear if it is on"
+    },
+    "before": {
+      "on": "{ago} it was on.",
+      "off": "{ago} it was off.",
+      "unclear": "{ago} it was not clear if it was on."
+    }
+  },
+  "lamps": {
+    "none": "There is no lamp here",
+    "now": {
+      "all_off": "All lamps are off",
+      "on": {"one": "{n} lamp is on", "other": "{n} lamps are on"},
+      "off": {"one": "{n} lamp is off", "other": "{n} lamps are off"}
+    },
+    "before": {
+      "all_off": "All lamps were off",
+      "on": {"one": "{n} lamp was on", "other": "{n} lamps were on"},
+      "off": {"one": "{n} lamp was off", "other": "{n} lamps were off"}
+    },
+    "unsure": {"one": "No word from {n} lamp", "other": "No word from {n} lamps"},
+    "and_unsure": {"one": "{known}, no word from {n} lamp", "other": "{known}, no word from {n} lamps"}
+  },
+  "air": {
+    "temperature": "{n}°",
+    "humidity": "{percent} humidity",
+    "co2": "CO2 {n}",
+    "between": ", ",
+    "before": "{ago} it was {air}."
+  },
+  "underline": {
+    "two": "{first} and {second}",
+    "more": {"one": "{first}, {second} and {n} more room", "other": "{first}, {second} and {n} more rooms"}
+  },
+  "nameless": {"group": "No name yet", "lamp": "Lamp", "air": "Air", "other": "Something"},
+  "empty_room": "Nothing to show yet",
+  "notices": {
+    "nothing": {"title": "No word from the home yet", "sentence": "It is being asked, please wait a moment."},
+    "lost": {"title": "The home cannot be reached", "sentence": "It is being tried again, and until then you see how it was."},
+    "signed_out": {"title": "You are signed out", "sentence": "Sign in again to see your home."},
+    "not_allowed": {"title": "You cannot see this", "sentence": "Ask the person who looks after the home to let you in."}
+  }
+},
+"tr": {
+  "numbers": {"counting": "one-other", "point": ",", "percent": "%{n}"},
+  "ago": {
+    "moment": "Az önce",
+    "minutes": {"one": "{n} dakika önce", "other": "{n} dakika önce"},
+    "hours": {"one": "{n} saat önce", "other": "{n} saat önce"},
+    "days": {"one": "{n} gün önce", "other": "{n} gün önce"}
+  },
+  "reasons": {
+    "silent": "Cevap vermiyor.",
+    "apart": "Ev şu an ona soramıyor.",
+    "unseen": "Ondan henüz haber yok.",
+    "unfit": "Söylediği doğru olamaz.",
+    "other": "Bir şey yolunda değil, nedeni bilinmiyor."
+  },
+  "reason_first": "{reason} {sentence}",
+  "something_new": "Yeni bir şey, burada henüz bilinmiyor.",
+  "lamp": {
+    "now": {
+      "on": "Açık",
+      "off": "Kapalı",
+      "unclear": "Açık mı kapalı mı belli değil"
+    },
+    "before": {
+      "on": "{ago} açıktı.",
+      "off": "{ago} kapalıydı.",
+      "unclear": "{ago} açık mıydı kapalı mıydı belli değil."
+    }
+  },
+  "lamps": {
+    "none": "Burada lamba yok",
+    "now": {
+      "all_off": "Hepsi kapalı",
+      "on": {"one": "{n} lamba açık", "other": "{n} lamba açık"},
+      "off": {"one": "{n} lamba kapalı", "other": "{n} lamba kapalı"}
+    },
+    "before": {
+      "all_off": "Hepsi kapalıydı",
+      "on": {"one": "{n} lamba açıktı", "other": "{n} lamba açıktı"},
+      "off": {"one": "{n} lamba kapalıydı", "other": "{n} lamba kapalıydı"}
+    },
+    "unsure": {"one": "{n} lambadan haber yok", "other": "{n} lambadan haber yok"},
+    "and_unsure": {"one": "{known}, {n} lambadan haber yok", "other": "{known}, {n} lambadan haber yok"}
+  },
+  "air": {
+    "temperature": "{n}°",
+    "humidity": "{percent} nem",
+    "co2": "CO2 {n}",
+    "between": ", ",
+    "before": "{ago} {air} ölçüldü."
+  },
+  "underline": {
+    "two": "{first} ve {second}",
+    "more": {"one": "{first}, {second} ve {n} oda daha", "other": "{first}, {second} ve {n} oda daha"}
+  },
+  "nameless": {"group": "Henüz adı olmayanlar", "lamp": "Lamba", "air": "Hava", "other": "Bir şey"},
+  "empty_room": "Henüz gösterecek bir şey yok",
+  "notices": {
+    "nothing": {"title": "Evden henüz haber yok", "sentence": "Eve soruluyor, biraz bekle."},
+    "lost": {"title": "Eve ulaşılamıyor", "sentence": "Yeniden deneniyor, o zamana kadar en son bilineni görüyorsun."},
+    "signed_out": {"title": "Oturumun kapandı", "sentence": "Evini görmek için yeniden giriş yap."},
+    "not_allowed": {"title": "Burayı görme iznin yok", "sentence": "Eve bakan kişiden sana izin vermesini iste."}
+  }
+}
+}
