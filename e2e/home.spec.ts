@@ -1,23 +1,25 @@
 // Looks at the page /home in a real browser. The homes come out of inventedHome.ts, so nobody asks a real one.
 import {execFileSync} from 'node:child_process';
-import {cpSync, mkdtempSync, readFileSync, renameSync} from 'node:fs';
+import {cpSync, readFileSync, renameSync} from 'node:fs';
 import {expect, test, type Page} from '@playwright/test';
 import {inventedHome, type Room} from '../src/lib/inventedHome.ts';
 
-const KITCHEN: Room[] = [['Kitchen', [21.5, 45, 612], [['Ceiling', true, 100], ['Shelf', true, 60, 'silent']]]];
+const KITCHEN: Room[] = [['Kitchen', [21.5, 45, 612], [['Ceiling', true, 75], ['Stove', true, 25],
+  ['Sink', false, 50], ['Shelf', true, 60, 'silent'], ['Door', true, 100, 'strange']]]];
 let headers: Record<string, string>;
+test.use({locale: 'de-DE'}); // The page has no words in this language. So it speaks English.
 
 // deployment/headers.py makes the rule for the content of a page, and refuses a style in it. It knows only the name
 // index.html, and the server of the tests does not know /home. So the page comes out of the build, with its own rule.
 test.beforeAll(() => {
-  const copy = mkdtempSync('/tmp/home-');
+  const copy = test.info().outputPath('page');
   cpSync('build', copy, {recursive: true});
   renameSync(`${copy}/home.html`, `${copy}/index.html`);
   execFileSync('python3', ['-I', 'deployment/headers.py', 'generate', copy, `${copy}.json`]);
   headers = {...JSON.parse(readFileSync(`${copy}.json`, 'utf8')).headers, 'content-type': 'text/html'};
 });
 
-// Opens the page. A test may change home.answers later. What the browser does not like stands in home.wrong.
+// Opens the page, in which time stands still. What the browser does not like stands in home.wrong.
 async function visit(page: Page, address: string, answers = inventedHome(KITCHEN)) {
   const home = {answers, wrong: [] as string[]};
   page.on('console', (message) => message.type() === 'error' && home.wrong.push(message.text()));
@@ -29,7 +31,7 @@ async function visit(page: Page, address: string, answers = inventedHome(KITCHEN
     const answer = await home.answers(pathname + search, {});
     await route.fulfill({status: answer.status, contentType: 'application/json', body: await answer.text()});
   });
-  await page.clock.install();
+  await page.clock.pauseAt('2030-01-01');
   await page.goto(address);
   return home;
 }
@@ -53,16 +55,12 @@ const flaws = (page: Page) => page.evaluate(() => {
     return isOut || isCut || isPale || others.some((other) =>
       box.left < other.right - 1 && other.left < box.right - 1 && box.top < other.bottom - 1 && other.top < box.bottom - 1);
   };
+  if (document.documentElement.scrollWidth > innerWidth) return ['the window'];
   const seen = [...document.querySelectorAll('.home *')].filter((element) => element.checkVisibility());
-  const isWide = document.documentElement.scrollWidth > innerWidth;
-  return [isWide && 'the window', ...seen.filter(hasFlaw).map(({outerHTML}) => outerHTML.slice(0, 90))].filter(Boolean);
+  return seen.filter(hasFlaw).map(({outerHTML}) => outerHTML.slice(0, 90));
 });
 
-// Every way to take one out of each list.
-const ways = (...lists: any[][]) =>
-  lists.reduce((all, list) => all.flatMap((way) => list.map((one) => [...way, one])), [[]] as any[][]);
-
-for (const [width, colorScheme, locale] of ways([390, 1280], ['dark', 'light'], ['tr-TR', 'en-US'])) {
+for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as const) for (const locale of ['tr-TR', 'en-US']) {
   test(`the invented home: ${width} pixels, ${colorScheme}, ${locale}`, async ({browser}) => {
     const isTurkish = locale === 'tr-TR';
     const headline = isTurkish ? '7 lamba açık, 1 lambadan haber yok' : '7 lamps are on, no word from 1 lamp';
@@ -74,6 +72,7 @@ for (const [width, colorScheme, locale] of ways([390, 1280], ['dark', 'light'], 
     const name = page.getByRole('heading', {name: 'Yatak odası'});
     await expect(page.getByText(isTurkish ? 'Bu uydurma bir ev.' : 'This is an invented home.')).toBeVisible();
     await expect(page).toHaveTitle(headline);
+    await expect(page.locator('.tile')).toHaveCount(7);
     await expect(page.locator('html')).toHaveAttribute('lang', locale.slice(0, 2));
     await expect(page.locator('.tiles')).toHaveCSS('grid-template-columns', width === 390 ? /^\S+ \S+$/ : /^\S+ \S+ \S+$/);
     expect(await flaws(page)).toEqual([]);
@@ -83,6 +82,7 @@ for (const [width, colorScheme, locale] of ways([390, 1280], ['dark', 'light'], 
     await expect(name).toBeFocused();
     await expect(page).toHaveTitle('Yatak odası');
     await expect(page.getByText(silent)).toBeVisible();
+    await expect(page.locator('.room .quiet')).toHaveText(/^18[.,]4°/);
     await expect(tile).toBeVisible({visible: width === 1280}); // the room is beside it, or in its place
     await expect(page.locator('.rooms')).toHaveCSS('display', width === 1280 ? 'grid' : 'block');
     expect(await flaws(page)).toEqual([]);
@@ -99,15 +99,15 @@ for (const [width, colorScheme, locale] of ways([390, 1280], ['dark', 'light'], 
 
 for (const [name, house] of [
   ['a room whose name has 60 signs', [['W'.repeat(60), [21.5, 45, 612], [['L'.repeat(60), true, 100]]], ['Bath', null, []]]],
-  ['a room with 40 lamps', [['Hall', null, Array.from({length: 40}, (_, index) => [`Lamp ${index}`, true, index])]]],
-  ['a home with one room', KITCHEN],
+  ['a room with 40 lamps', [['Hall', null, Array.from({length: 40}, (_, index) => [`Lamp ${index}`, index % 2 === 0, index])]]],
+  ['a home with one room', [['Attic', [5, 80, null], [['Lamp', false, 50]]]]],
   ['a home with none', []],
 ] as [string, Room[]][]) {
   test(`${name}: nothing overlaps and nothing is cut off, also with letters twice as large`, async ({page}) => {
     await visit(page, '/home', inventedHome(house));
-    await expect(page.locator('.tile')).toHaveCount(house.length);
-    await expect(page.locator('.bar')).toHaveCount(house.flatMap(([, , lamps]) => lamps).length);
-    for (const [address, width, letters] of ways(['', '#room-1'], [320, 390, 1280], ['100%', '200%'])) {
+    const lamps = house.flatMap(([, , inside]) => inside);
+    await expect(page.locator('h1, .tile, .bar')).toHaveCount(1 + house.length + lamps.length);
+    for (const address of ['', '#room-1']) for (const width of [320, 390, 1280]) for (const letters of ['100%', '200%']) {
       await page.setViewportSize({width, height: 800});
       await page.evaluate(([address, letters]) => {
         location.hash = address;
@@ -124,31 +124,38 @@ test('a name with <b> in it is shown as it is', async ({page}) => {
   await expect(page.getByText('<b>Kitchen</b>')).toHaveCount(3); // under the headline, on the tile and in the room
   await expect(page.getByText('<i>Ceiling</i>')).toBeVisible();
 });
-test('a lamp that is on has a bar, a light and a warm color, and an old one that was on has none of them', async ({page}) => {
+test('the brighter a lamp is, the more light and warmth it has. An old one that was on has none, and no fill', async ({page}) => {
   await visit(page, '/home#room-1');
-  await expect(page.locator('.bar').first()).toHaveCSS('height', /^33[.]9/);
-  await expect(page.locator('.light')).toHaveCSS('width', '352px');
-  const looks = await page.locator('.card').evaluateAll((cards) => cards.map((card) =>
-    [card.getAttribute('style'), getComputedStyle(card).backgroundColor, getComputedStyle(card).color].join(' ')));
-  const on = '--level: 100; color(srgb 0.977569 0.851608 0.661804) rgb(22, 33, 27)'; // 44% of the lamp in the white
-  expect(looks).toEqual([on, on, '--level: 0; rgba(0, 0, 0, 0) rgb(76, 94, 84)']); // the tile and both rows
+  const looks = (selector: string, property: string) => page.locator(selector).evaluateAll((all, property) =>
+    all.map((one) => getComputedStyle(one).getPropertyValue(property)), property);
+  const [warm, mild, lamp] = ['color(srgb 0.981392 0.876902 0.719451)', 'color(srgb 0.989039 0.92749 0.834745)', 'rgb(184, 111, 12)'];
+  const [white, none, ink, soft] = ['color(srgb 1 1 1)', 'rgba(0, 0, 0, 0)', 'rgb(22, 33, 27)', 'rgb(76, 94, 84)'];
+  await expect.poll(() => looks('.light', 'width')).toEqual(['264px', '88px', '0px']); // waits until they are there
+  expect(await looks('.bar', 'height')).toEqual(['27.75px', '15.25px', '9px', '9px']);
+  expect(await looks('.bar', 'background-color')).toEqual([lamp, lamp, expect.stringContaining('/ 0.35'), none]);
+  expect(await looks('.card', '--level')).toEqual(['75', '75', '25', '0', '0', '0']); // the tile, and a row for each thing
+  expect(await looks('.card', 'background-color')).toEqual([warm, warm, mild, white, none, none]);
+  expect(await looks('.card', 'color')).toEqual([ink, ink, ink, ink, soft, soft]);
+  expect(await looks('.quiet', 'white-space')).toEqual(['pre-line', 'pre-line']); // air that is measured twice has two lines
 });
 test('nobody answers at /api: there is no word from the home yet, no room and no light', async ({page}) => {
   await visit(page, '/home', async () => new Response(null, {status: 404}));
-  await expect(page.getByRole('status')).toHaveText('No word from the home yet Trying to reach it, please wait a moment.');
+  await expect(page.locator('main')).toHaveText('No word from the home yet Trying to reach it, please wait a moment.');
+  await expect(page).toHaveTitle('No word from the home yet');
   await expect(page.locator('h1, .tile, .bar, .light')).toHaveCount(0);
 });
 test('signed out while a room is open: no room, no name and no value is left', async ({page}) => {
   const home = await visit(page, '/home#room-1');
-  await expect(page.getByText('100%')).toBeVisible();
+  await expect(page.getByText('75%')).toBeVisible();
+  await page.clock.fastForward(4999);
   home.answers = async () => new Response(null, {status: 401});
-  await page.clock.fastForward(5000);
+  await page.clock.fastForward(1); // now it is asked again, and not before
   await expect(page.getByRole('status')).toContainText('You are signed out');
-  expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Shelf|lamp|%|°|--level/i);
+  expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Stove|Sink|Shelf|Door|lamp|%|°|--level/i);
 });
 test('the home is lost when somebody comes back to the page: everything looks old, and nothing has light', async ({page}) => {
   const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]));
-  await expect(page.getByText('100%')).toBeVisible();
+  await expect(page.getByText('75%')).toBeVisible();
   home.answers = () => new Promise(() => {}); // the question stays open
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.getByRole('status')).toContainText('The home cannot be reached');
@@ -164,11 +171,12 @@ test('the names come later than the values: the rooms get them, and nothing jump
   home.answers = answers;
   await page.clock.fastForward(5000);
   await expect(page.getByRole('heading', {name: 'Kitchen'})).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Kitchen'})).toBeFocused(); // still the tile that had no name
   await expect(page.getByRole('status')).toBeEmpty();
 });
 test('the address of a room that is not there shows the home', async ({page}) => {
   await visit(page, '/home#room-99');
-  await expect(page.getByRole('heading')).toHaveText('1 lamp is on, no word from 1 lamp');
+  await expect(page.getByRole('heading')).toHaveText('2 lamps are on, no word from 1 lamp');
   await expect(page.getByRole('link', {name: 'Kitchen'})).toBeVisible();
 });
 test('a browser without color: old and new can still be told apart', async ({page}) => {

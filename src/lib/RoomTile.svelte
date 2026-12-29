@@ -14,7 +14,6 @@
   <span>{room.air}</span>
   <span class="bars">
     {#each lamps as {on, level, sure}}
-      <span class={['bar', {off: sure && !on, unsure: !sure}]} style:--level={sure ? level : 0}></span>
-    {/each}
+      <span class={['bar', {off: sure && !on, unsure: !sure}]} style:--level={sure ? level : 0}></span>{/each}
   </span>
 </a>

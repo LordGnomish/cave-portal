@@ -1,9 +1,8 @@
 <script lang="ts" module>
   import type {Tools} from './askHome.ts';
   import type {Names, Shown} from './home.ts';
-  type Tell = (shown: Shown, names: Names | null) => void;
   // As in card C12-10: it asks the home again and again, and tells what the client shows, and the names or null.
-  export type KeepAsking = (site: string, room: string | null, tools: Tools, tell: Tell) =>
+  export type KeepAsking = (site: string, room: string | null, tools: Tools, tell: (shown: Shown, names: Names | null) => void) =>
     {askNow: () => void; wasAway: () => void; stop: () => void};
 </script>
 

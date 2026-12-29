@@ -3,9 +3,8 @@
 import type {Tools} from './askHome.ts';
 
 // What has no name is new, and the names do not know it yet.
-type Lamp = [name: string | null, isOn: boolean, brightness: number, odd?: 'silent' | 'nobody knows it'];
-type Air = [temperature: number, humidity: number, co2: number | null];
-export type Room = [name: string, air: Air | null, lamps: Lamp[]];
+type Lamp = [name: string | null, isOn: boolean, brightness: number, odd?: 'silent' | 'strange'];
+export type Room = [name: string, air: [temperature: number, humidity: number, co2: number | null] | null, lamps: Lamp[]];
 
 const HOUSE: Room[] = [
   ['Salon', [21.5, 44, 612], [['Tavan', true, 72], ['Köşe', true, 38], ['Kitaplık', false, 50], ['Pencere', true, 18]]],
@@ -13,13 +12,13 @@ const HOUSE: Room[] = [
   ['Yatak odası', [18.4, 46, null], [['Tavan', false, 60], ['Sol başucu', false, 25], ['Sağ başucu', false, 25, 'silent']]],
   ['Çalışma odası', [20.1, 41, null], [['Tavan', true, 100], ['Masa', true, 60]]],
   ['Banyo', [22.6, 57, null], [['Tavan', false, 80], ['Ayna', false, 70]]],
-  ['Koridor', null, [['Tavan', false, 40], [null, false, 0, 'nobody knows it']]],
+  ['Koridor', null, [['Tavan', false, 40], [null, false, 0, 'strange']]],
 ];
 
 // What comes back stands in the place of fetch. A test may give a house of its own.
 export function inventedHome(house = HOUSE): Tools['fetcher'] {
-  const start = Date.now();
-  const switches = () => Math.floor((Date.now() - start) / 4000);
+  let start: number | undefined; // when it was asked for the first time
+  const switches = () => Math.trunc((Date.now() - (start ??= Date.now())) / 4000);
   const rooms = house.map(([name], index) => ({id: `room-${index + 1}`, name}));
   const lamps = house.flatMap(([, , inside], index) => inside.map((lamp) => ({room: rooms[index].id, lamp})));
   const airs = house.flatMap(([, air], index) => air ? [{room: rooms[index].id, air}] : []);
@@ -29,7 +28,7 @@ export function inventedHome(house = HOUSE): Tools['fetcher'] {
       const isSwitched = !odd && Math.ceil((switches() - index) / lamps.length) % 2 === 1;
       const age = odd === 'silent' ? 720 + switches() * 4 : 1;
       const values = {on: isOn !== isSwitched, brightness};
-      return thing(`lamp-${index + 1}`, room, odd === 'nobody knows it' ? 'door' : 'lamp', name, age, values);
+      return thing(`lamp-${index + 1}`, room, odd === 'strange' ? 'door' : 'lamp', name, age, values);
     }),
     ...airs.map(({room, air: [temperature, humidity, co2]}, index) =>
       thing(`air-${index + 1}`, room, 'air', 'Hava', 1, {temperature, humidity, co2})),
