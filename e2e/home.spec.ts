@@ -1,20 +1,10 @@
 // Looks at the page /home in a real browser. The homes come out of inventedHome.ts, so nobody asks a real one.
-import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
 import {expect, test, type Page} from '@playwright/test';
 import {inventedHome, type Room} from '../src/lib/inventedHome.ts';
 
 const KITCHEN: Room[] = [['Kitchen', [21.5, 45, 612], [['Ceiling', true, 75], ['Stove', true, 25],
   ['Sink', false, 50], ['Shelf', true, 60, 'silent'], ['Door', true, 100, 'strange']]]];
-let headers: Record<string, string>;
 test.use({locale: 'de-DE'}); // The page has no words in this language. So it speaks English.
-
-// The server of the tests does not know /home. So the page comes out of the build, with the rule for its content.
-test.beforeAll(() => {
-  const rule = test.info().outputPath('headers.json');
-  execFileSync('python3', ['-I', 'deployment/headers.py', 'generate', 'build', rule]);
-  headers = {...JSON.parse(readFileSync(rule, 'utf8')).headers, 'content-type': 'text/html'};
-});
 
 // Opens the page, in which time stands still. What the browser does not like stands in home.wrong.
 async function visit(page: Page, address: string, answers = inventedHome(KITCHEN).fetcher) {
@@ -22,7 +12,6 @@ async function visit(page: Page, address: string, answers = inventedHome(KITCHEN
   page.on('console', (message) => message.type() === 'error' && home.wrong.push(message.text()));
   page.on('pageerror', ({message}) => home.wrong.push(message));
   page.on('request', (request) => request.url().startsWith('http://127.0.0.1:') || home.wrong.push(request.url()));
-  await page.route('**/home*', (route) => route.fulfill({path: 'build/home.html', headers}));
   await page.route('**/api/home/v2/*', async (route) => {
     const {pathname, search} = new URL(route.request().url());
     const answer = await home.answers(pathname + search, {});
