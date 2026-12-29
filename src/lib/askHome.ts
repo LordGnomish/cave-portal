@@ -5,6 +5,7 @@ import {MOST_BYTES} from './strictJson.ts';
 const VALUES = '/api/home/v2/values';
 const NAMES = '/api/home/v2/names';
 const TIME_FOR_ANSWER_MS = 10000;
+const askingNames = new WeakSet<HomeClient>(); // the clients with a question for the names on its way
 
 export type Tools = {
   fetcher: (address: string, init: RequestInit) => Promise<Response>;
@@ -13,10 +14,11 @@ export type Tools = {
   chance: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array; // fills them and gives them back, as crypto.getRandomValues
 };
 
-// What came back is in the client. False means that nobody was asked, because the client did not want it.
+// What came back is in the client. False means that nobody was asked: an answer is still waited for, or the
+// client does not want this question. Whoever cannot wait calls client.givesUp() first.
 export async function askValues(client: HomeClient, tools: Tools): Promise<boolean> {
   const {room} = client;
-  if (room !== null && !isId(room)) return false;
+  if (client.isAsking || (room !== null && !isId(room))) return false;
   const word = newWord(tools);
   if (!client.asks(word, tools.now())) return false;
   const address = `${VALUES}?ask=${word}` + (room === null ? '' : `&room=${room}`);
@@ -24,11 +26,14 @@ export async function askValues(client: HomeClient, tools: Tools): Promise<boole
   return true;
 }
 
-// Null means that there are no new names. A no ends the client, and then the values too.
+// Null means that there are no new names, or that an answer is still waited for. A no ends the client.
 export async function askNames(client: HomeClient, tools: Tools): Promise<Names | null> {
-  if (client.isOver) return null;
+  if (client.isOver || askingNames.has(client)) return null;
   const word = newWord(tools);
-  return client.hearsNames(word, await answerTo(`${NAMES}?ask=${word}`, tools));
+  askingNames.add(client);
+  const names = client.hearsNames(word, await answerTo(`${NAMES}?ask=${word}`, tools));
+  askingNames.delete(client);
+  return names;
 }
 
 // 16 bytes are 128 bits. As hexadecimal digits they are 32 signs, and all of them may stand in an address.
@@ -66,18 +71,15 @@ async function readAnswer(address: string, fetcher: Tools['fetcher'], signal: Ab
 }
 
 async function readBody(response: Response, signal: AbortSignal): Promise<Uint8Array> {
-  // One byte more than allowed is enough for strictJson to refuse the body.
-  const bytes = new Uint8Array(MOST_BYTES + 1);
+  const bytes = new Uint8Array(MOST_BYTES + 1); // one byte too many is enough for strictJson to refuse the body
   let size = 0;
   const reader = response.body?.getReader();
-  // The signal ends the reading too, whoever made this body.
-  signal.addEventListener('abort', () => reader?.cancel().catch(() => {}));
+  signal.addEventListener('abort', () => reader?.cancel().catch(() => {})); // this ends the reading too
   while (reader && size < bytes.length) {
     const {done, value} = await reader.read();
     if (done) break;
-    const piece = value.subarray(0, bytes.length - size);
-    bytes.set(piece, size);
-    size += piece.length;
+    bytes.set(value.subarray(0, bytes.length - size), size);
+    size += value.length;
   }
   return bytes.subarray(0, size);
 }

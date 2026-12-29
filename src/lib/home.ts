@@ -35,21 +35,24 @@ export class HomeClient {
   }
 
   // After a no this client is of no use any more. Whoever signs in again begins with a new one.
-  get isOver(): boolean {
-    return this.#no !== null;
-  }
+  get isOver(): boolean { return this.#no !== null; }
+  // If the answer to the open question is still waited for.
+  get isAsking(): boolean { return this.#open !== null; }
 
-  // False means that this question must not go out.
+  // False means that this question must not go out. With an old word an old answer would fit it.
   asks(word: string, time: Time): boolean {
-    if (this.isOver || this.#asked.size >= MOST_QUESTIONS) return false;
+    if (this.isOver || this.#asked.size >= MOST_QUESTIONS || this.#asked.has(word)) return false;
     this.#asked.set(word, {...time});
     this.#open = word;
     return true;
   }
 
+  // Somebody wants to ask anew. The values of the open question do not count then, and nothing else changes.
+  givesUp(): void { this.#open = null; }
+
   // The page was hidden, or the device slept. Nobody knows for sure how long.
   wasAway(): void {
-    this.#open = null;
+    this.givesUp();
     this.#isLost = true;
   }
 
@@ -60,6 +63,7 @@ export class HomeClient {
     const {no, value} = judged(answer);
     if (no) this.#ends(no);
     if (this.#open !== word) return;
+    this.#open = null;
     const isTaken = areValues(value, this.site, this.room, word);
     if (isTaken) this.#last = {things: value.things, sent, gone: 0};
     this.#isLost = !isTaken;
@@ -84,7 +88,7 @@ export class HomeClient {
   // A no is about the session and not about one question. The first one stays, and nothing counts after it.
   #ends(no: No): void {
     this.#no ??= no;
-    this.#asked.clear();
+    this.#open = null;
     this.#last = null;
   }
 }
@@ -168,8 +172,7 @@ function isNamedThing(thing: any): boolean {
   if (!hasOnly(thing, 'id', 'room', 'kind', 'name', 'can') || !isPlace(thing)) return false;
   if (!isName(thing.name) || !isPlain(thing.can)) return false;
   const dims = [thing.can.dim_from, thing.can.dim_step];
-  const canDim = dims.every((one) => number(0, 100)(one) && one > 0);
-  return thing.kind !== 'lamp' || canDim || dims.every((one) => one === null);
+  return thing.kind !== 'lamp' || dims.every((one) => one === null) || dims.every((one) => number(0, 100)(one) && one > 0);
 }
 
 // Single values and not too many: no list, no object, no long text.
