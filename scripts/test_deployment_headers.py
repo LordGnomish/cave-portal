@@ -76,6 +76,5 @@ class Contract(unittest.TestCase):
     client.request('GET', '/home?invented')
     self.assertEqual(client.getresponse().read().decode(), HOME)
  def test_caddy_finds_home(self):
-    for proxy in (False, True):
-        self.assertIn('\n    try_files {path} {path}.html\n', h.render_caddy(h.build_contract(self.root), proxy))
+    self.assertIn('\n    try_files {path} {path}.html\n', h.render_caddy(h.build_contract(self.root)))
 if __name__=='__main__':unittest.main()

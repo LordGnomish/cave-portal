@@ -70,9 +70,8 @@ def render_caddy(contract,proxy=False):
     lines=["# Generated from the exact built HTML; candidate, not deployed.","(cave_headers) {","    header {","        defer"]
     for k,v in contract["headers"].items():lines.append(f'        {k} "{v}"')
     lines+=["        -Server","    }","}","http://127.0.0.1:8080 {","    import cave_headers"]
-    try_files = "    try_files {path} {path}.html" # so /home finds home.html
-    if proxy:lines += [try_files, "    reverse_proxy 127.0.0.1:8081"]
-    else:lines += ["    root * /srv/cave-portal", try_files, "    file_server"]
+    if proxy:lines.append("    reverse_proxy 127.0.0.1:8081") # the origin there has to find home.html for /home
+    else:lines += ["    root * /srv/cave-portal", "    try_files {path} {path}.html", "    file_server"]
     lines += ["    handle_errors {","        import cave_headers","        respond {http.error.status_text} {http.error.status_code}","    }","}",""]
     return "\n".join(lines)
 
