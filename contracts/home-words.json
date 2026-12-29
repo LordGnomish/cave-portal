@@ -17,16 +17,8 @@
   "reason_first": "{reason} {sentence}",
   "something_new": "Something new, not known here yet.",
   "lamp": {
-    "now": {
-      "on": "On",
-      "off": "Off",
-      "unclear": "Not clear if it is on"
-    },
-    "before": {
-      "on": "{ago} it was on.",
-      "off": "{ago} it was off.",
-      "unclear": "{ago} it was not clear if it was on."
-    }
+    "now": {"on": "On", "off": "Off", "unclear": "Not clear if it is on"},
+    "before": {"on": "{ago} it was on.", "off": "{ago} it was off.", "unclear": "{ago} it was not clear if it was on."}
   },
   "lamps": {
     "none": "There is no lamp here",
@@ -50,10 +42,8 @@
     "between": ", ",
     "before": "{ago} it was {air}."
   },
-  "underline": {
-    "two": "{first} and {second}",
-    "more": {"one": "{first}, {second} and {n} more room", "other": "{first}, {second} and {n} more rooms"}
-  },
+  "two_rooms": "{first} and {second}",
+  "more_rooms": {"one": "{first}, {second} and {n} more room", "other": "{first}, {second} and {n} more rooms"},
   "nameless": {"group": "No name yet", "lamp": "Lamp", "air": "Air", "other": "Something"},
   "empty_room": "Nothing to show yet",
   "notices": {
@@ -81,16 +71,8 @@
   "reason_first": "{reason} {sentence}",
   "something_new": "Yeni bir şey, burada henüz bilinmiyor.",
   "lamp": {
-    "now": {
-      "on": "Açık",
-      "off": "Kapalı",
-      "unclear": "Açık mı kapalı mı belli değil"
-    },
-    "before": {
-      "on": "{ago} açıktı.",
-      "off": "{ago} kapalıydı.",
-      "unclear": "{ago} açık mıydı kapalı mıydı belli değil."
-    }
+    "now": {"on": "Açık", "off": "Kapalı", "unclear": "Açık mı kapalı mı belli değil"},
+    "before": {"on": "{ago} açıktı.", "off": "{ago} kapalıydı.", "unclear": "{ago} açık mıydı kapalı mıydı belli değil."}
   },
   "lamps": {
     "none": "Burada lamba yok",
@@ -114,10 +96,8 @@
     "between": ", ",
     "before": "{ago} {air} ölçüldü."
   },
-  "underline": {
-    "two": "{first} ve {second}",
-    "more": {"one": "{first}, {second} ve {n} oda daha", "other": "{first}, {second} ve {n} oda daha"}
-  },
+  "two_rooms": "{first} ve {second}",
+  "more_rooms": {"one": "{first}, {second} ve {n} oda daha", "other": "{first}, {second} ve {n} oda daha"},
   "nameless": {"group": "Henüz adı olmayanlar", "lamp": "Lamba", "air": "Hava", "other": "Bir şey"},
   "empty_room": "Henüz gösterecek bir şey yok",
   "notices": {
