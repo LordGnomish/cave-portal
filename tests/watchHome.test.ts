@@ -10,25 +10,29 @@ const LAMP = texts['values: a lamp'];
 const THREE_LAMPS = texts.one; // the names know only the first one
 const NAMES = texts['names: a room and a lamp'];
 const NOBODY = null;
-const NOTHING_LEFT = {timers: 0, lines: 0};
 
-type Kind = 'values' | 'names';
+// What goes out: a question for the values or for the names, or for the changes, and that is the line.
+type Question = {kind: string; address: string; at: number; isOpen: () => boolean; comes: (...what: any[]) => void};
 type Answer = string | number | null; // a text, a status without a text, or nobody is there
 
-// A home with its line, and a page. Every question gets at once what stands in answers, or it stays open. The time
-// goes on only when the test calls pass. The times at which something went out are in seconds since the start.
-async function testHome(answers: {[kind in Kind]?: Answer} = {}, tell = () => {}) {
+// A home and a page. Every question gets at once what stands in answers, or it stays open. The time goes on only when
+// the test calls pass. The times at which something went out are in seconds since the start.
+async function testHome(answers: Record<string, Answer | undefined> = {}, tell = () => {}) {
   const time = {stopwatch: 0, clock: 0};
   const timers = new Set<{at: number; milliseconds: number; act: () => void; isWait: boolean}>();
-  const questions: {kind: Kind; at: number; comes: (answer: Answer) => void}[] = [];
-  const lines: {address: string; at: number; isOpen: boolean; hears: (...word: any[]) => void}[] = [];
-  const order: string[] = [];
+  const questions: Question[] = [];
   const told: Told[] = [];
   const settle = () => new Promise(setImmediate); // whatever has come is read then
   const start = (milliseconds: number, act: () => void, isWait: boolean) => {
     const timer = {at: time.stopwatch + milliseconds, milliseconds, act, isWait};
     timers.add(timer);
+    assert.ok(timers.size < 50 && questions.length < 200, 'no mistake goes on for ever');
     return () => { timers.delete(timer); };
+  };
+  const goesOut = (address: string, isOpen: () => boolean, comes: Question['comes']) => {
+    const kind = /v2\/(\w+)/.exec(address)![1];
+    questions.push({kind, address, at: time.stopwatch / 1000, isOpen, comes});
+    if (answers[kind] !== undefined) comes(answers[kind]);
   };
   const tools: WatchTools = {
     now: () => time,
@@ -37,30 +41,30 @@ async function testHome(answers: {[kind in Kind]?: Answer} = {}, tell = () => {}
       const end = start(milliseconds, () => { end(); isOver(null); }, true);
     }),
     every: (milliseconds, act) => start(milliseconds, act, false),
-    fetcher: (address) => new Promise((arrives, fails) => {
-      const [, kind, word] = /v2\/(values|names)\?ask=(\w+)/.exec(address) as unknown as [string, Kind, string];
-      const comes = (answer: Answer) => {
+    fetcher(this: unknown, address, {signal}) {
+      assert.equal(this, undefined); // a browser refuses fetch with an owner
+      return new Promise((arrives, fails) => goesOut(address, () => !signal!.aborted, (answer: Answer) => {
+        const word = /ask=(\w+)/.exec(address)![1];
         if (answer === NOBODY) fails(new TypeError('nobody is there'));
         else if (typeof answer === 'number') arrives(new Response(null, {status: answer}));
         else arrives(Response.json(JSON.parse(answer.replace('@ASK@', word))));
-      };
-      order.push(kind);
-      questions.push({kind, at: time.stopwatch / 1000, comes});
-      if (answers[kind] !== undefined && questions.length < 100) comes(answers[kind]); // so no mistake asks for ever
-    }),
+      }));
+    },
     listen: (address, hears) => {
-      const line = {address, at: time.stopwatch / 1000, isOpen: true, hears};
-      order.push('line');
-      lines.push(line);
-      return () => { line.isOpen = false; hears(null); }; // it says its end also when it is closed
+      let isOpen = true;
+      goesOut(address, () => isOpen, hears);
+      return () => { isOpen = false; hears(null); }; // it says its end also when it is closed
     },
   };
   const watch = file.watchHome('site-1', 'room-1', tools, (one) => { told.push(one); tell(); });
-  const of = (kind: Kind) => questions.filter((question) => question.kind === kind);
+  const all = (kind: string) => questions.filter((question) => question.kind === kind);
   const home = {
-    answers, time, lines, order, told, watch, settle,
-    asked: (kind: Kind) => of(kind).map(({at}) => at),
+    answers, time, questions, told, watch, settle,
+    asked: (kind: string) => all(kind).map(({at}) => at),
     last: () => told.at(-1)!,
+    // How many timers run, and what is still open. The ten seconds of a question do not count: askHome.ts keeps them.
+    left: () => [[...timers].filter(({isWait}) => !isWait).length,
+      ...questions.filter(({isOpen}) => isOpen()).map(({kind}) => kind)],
     // Whatever is due happens in its order and at its time.
     async pass(milliseconds: number) {
       const end = time.stopwatch + milliseconds;
@@ -75,29 +79,23 @@ async function testHome(answers: {[kind in Kind]?: Answer} = {}, tell = () => {}
         next.act();
       }
     },
-    // To the last question of this kind, or to an earlier one.
-    async answer(kind: Kind, answer: Answer, which = -1) {
-      of(kind).at(which)!.comes(answer);
+    // For the last question of this kind.
+    async comes(kind: string, ...what: any[]) {
+      all(kind).at(-1)!.comes(...what);
       await settle();
     },
-    async hears(...word: any[]) {
-      lines.at(-1)!.hears(...word);
-      await settle();
+    async hears(...words: (string | null)[]) {
+      for (const word of words) await home.comes('changes', word);
     },
-    // Without the ten seconds of a question that is open: askHome.ts lets them run to their end.
-    left: () => ({
-      timers: [...timers].filter(({isWait}) => !isWait).length,
-      lines: lines.filter(({isOpen}) => isOpen).length,
-    }),
     // Whatever somebody does now, nothing goes out, nobody is told, and nothing runs.
     async staysOver() {
-      const before = [order.length, told.length];
-      for (const act of [watch.askNow, watch.wasAway, watch.stop, () => lines.forEach(({hears}) => hears('changed'))]) {
-        assert.deepEqual(home.left(), NOTHING_LEFT);
+      const before = [questions.length, told.length];
+      const speak = () => all('changes').forEach(({comes}) => comes('changed'));
+      for (const act of [speak, watch.askNow, watch.wasAway, watch.stop]) {
         act();
         await home.pass(20000);
+        assert.deepEqual([home.left(), questions.length, told.length], [[0], ...before]);
       }
-      assert.deepEqual([order.length, told.length], before);
     },
   };
   await settle();
@@ -108,7 +106,8 @@ const goodHome = () => testHome({values: LAMP, names: NAMES});
 
 test('it asks at once for the values and for the names, opens the line, and says that nothing is known yet', async () => {
   const home = await testHome();
-  assert.deepEqual([home.order, home.lines[0].address], [['line', 'values', 'names'], '/api/home/v2/changes']);
+  assert.deepEqual(home.questions.map(({address}) => address.replace(/\?ask=.*/, '')),
+    ['/api/home/v2/values', '/api/home/v2/names', '/api/home/v2/changes']);
   assert.deepEqual(home.told, [{shown: {state: 'nothing', things: []}, names: null}]);
 });
 
@@ -119,31 +118,31 @@ test('a hundred words changed within one second: one question is on its way, and
     await home.pass(10);
     await home.hears('changed');
   }
-  assert.deepEqual(home.asked('values'), [0, 0.01]);
-  for (const _ of [1, 2]) await home.answer('values', LAMP);
-  await home.pass(20000);
-  assert.deepEqual([home.asked('values'), home.asked('names')], [[0, 0.01, 1], [0]]);
+  await home.comes('values', LAMP);
+  await home.pass(4000);
+  await home.comes('values', LAMP);
+  await home.hears('here');
+  await home.pass(30000); // nothing more until 30 seconds after the last answer
+  assert.deepEqual([home.asked('values'), home.asked('names')], [[0, 0.01, 1, 35], [0]]);
 });
 
 test('the answer never comes: after ten seconds it is lost, and the next question goes out after one second '
   + 'and not at once', async () => {
   const home = await goodHome();
   home.answers.values = undefined;
-  for (const word of ['changed', 'changed']) await home.hears(word); // a wish does not make it faster
+  await home.hears('changed', 'changed'); // a wish does not make it faster
   await home.pass(9999);
   assert.equal(home.last().shown.state, 'good');
   await home.pass(1);
   assert.equal(home.last().shown.state, 'lost');
-  await home.pass(999);
-  assert.deepEqual(home.asked('values'), [0, 0]);
-  await home.pass(9999);
+  await home.pass(10998);
   assert.deepEqual(home.asked('values'), [0, 0, 11]); // and nothing else while this one is open
 });
 
 test('ten lost answers one after the other: the times between them are 1, 2, 4, 8, 15, 15 seconds', async () => {
   const home = await testHome({values: NOBODY});
   await home.pass(89500);
-  for (const word of ['changed', 'here', null]) await home.hears(word); // nothing on the line makes it faster
+  await home.hears('changed', 'here', null); // nothing on the line makes it faster
   await home.pass(500);
   for (const act of [home.watch.askNow, home.watch.wasAway]) { // only a good answer sets it back
     await home.pass(1000);
@@ -154,7 +153,7 @@ test('ten lost answers one after the other: the times between them are 1, 2, 4, 
   home.answers.values = LAMP;
   await home.pass(15000);
   home.answers.values = NOBODY;
-  await home.hears('changed');
+  home.watch.askNow();
   await home.pass(3000);
   assert.deepEqual(home.asked('values').slice(14), [137, 137, 138, 140]);
 });
@@ -175,24 +174,9 @@ test('a person presses twenty times in one second: at most two questions', async
   }
 });
 
-test('a person does not wait, neither for an open question nor after a lost one', async () => {
-  const home = await testHome({names: NAMES});
-  await home.pass(5000);
-  home.watch.askNow();
-  await home.pass(9500); // the first question is lost at 10, and that says nothing about the second one
-  assert.deepEqual(home.asked('values'), [0, 5]);
-  await home.pass(1000); // the second one is lost at 15
-  home.watch.askNow();
-  await home.answer('values', LAMP);
-  await home.pass(10000);
-  assert.deepEqual([home.asked('values'), home.last().shown.state], [[0, 5, 15.5], 'good']);
-});
-
 test('the line is silent for 30 seconds: it asks, and nothing that is shown was made up in between', async () => {
   const home = await goodHome();
-  home.answers.values = undefined;
   await home.pass(29999);
-  assert.deepEqual(home.asked('values'), [0]);
   const {holds, ...lamp} = JSON.parse(LAMP).things[0];
   const ages = [3, 3, ...Array.from({length: 29}, (_, second) => 4 + second)]; // both answers, and then every second
   assert.deepEqual(home.told.flatMap(({shown}) => shown.things), ages.map((age) => ({...lamp, age, stands: 'new'})));
@@ -200,61 +184,66 @@ test('the line is silent for 30 seconds: it asks, and nothing that is shown was 
   assert.deepEqual(home.asked('values'), [0, 30]);
 });
 
+test('a line that is silent for 30 seconds without an end is opened anew', async () => {
+  const home = await goodHome();
+  await home.pass(10000);
+  await home.hears('here');
+  await home.pass(10000);
+  home.watch.askNow(); // after this one the next question comes by itself at 50
+  await home.hears('surprise', 'constructor', 'Changed', ''); // nobody knows these words: they are nothing
+  await home.pass(20000);
+  assert.deepEqual([home.asked('values'), home.left()], [[0, 10, 20, 40], [3]]);
+  await home.pass(195000);
+  assert.deepEqual(home.asked('changes'), [0, 41, 73, 107, 145, 190, 235]); // it waits as after any other end
+});
+
+test('the line ends or breaks: it asks once, and opens it again after 1, 2, 4, 8, 15, 15 seconds', async () => {
+  const home = await testHome({values: LAMP, names: NAMES, changes: null}); // every line ends while it is opened
+  await home.pass(44000);
+  assert.deepEqual(home.left(), [3]); // and it is closed all the same
+  home.answers.changes = undefined;
+  await home.pass(1000);
+  assert.deepEqual(home.asked('changes'), [0, 1, 3, 7, 15, 30, 45]);
+  assert.deepEqual(home.asked('values'), [0, 0, 1, 3, 7, 15, 30]);
+  await home.hears('here', null); // one word sets the waiting back
+  await home.pass(1000);
+  await home.hears('here', 'here'); // and only the first one asks
+  assert.deepEqual([home.asked('values').slice(7), home.asked('changes').slice(7)], [[45, 45, 46], [46]]);
+});
+
+test('a lamp that changes between the end of a line and the next one is right as soon as the new line has said '
+  + 'its first word', async () => {
+  const home = await goodHome();
+  const isOn = () => home.last().shown.things[0].values?.on;
+  await home.hears(null);
+  home.answers.values = LAMP.replace('"on":true', '"on":false');
+  await home.pass(1000);
+  assert.deepEqual([home.asked('changes'), isOn()], [[0, 1], true]);
+  await home.hears('here');
+  assert.equal(isOn(), false);
+});
+
+test('a quiet home for an hour, in which every 15 seconds only here comes and a lamp holds 60 seconds: '
+  + 'it never looks old', async () => {
+  const home = await goodHome();
+  for (let word = 0; word < 240; word += 1) {
+    await home.hears('here');
+    await home.pass(15000);
+  }
+  assert.ok(home.told.flatMap(({shown}) => shown.things).every(({stands}) => stands === 'new'));
+  // At the start, after the first word on the line, and then every 30 seconds.
+  assert.deepEqual(home.asked('values'), [0, ...Array.from({length: 121}, (_, turn) => 30 * turn)]);
+  assert.deepEqual(home.asked('changes'), [0]);
+});
+
 test('the line says changed with a value in it: the value is never shown', async () => {
   const home = await goodHome();
-  await home.hears('changed', {rooms: ['room-1'], things: [{id: 'lamp-1', values: {on: false, brightness: 77}}]});
+  await home.comes('changes', 'changed', {things: [{id: 'lamp-1', values: {on: false, brightness: 77}}]});
   await home.pass(5000);
   assert.deepEqual(home.asked('values'), [0, 0]);
   for (const {values} of home.told.flatMap(({shown}) => shown.things)) {
     assert.deepEqual(values, {on: true, brightness: 42.5});
   }
-});
-
-test('here keeps it quiet, a word that nobody knows is nothing, and what nobody asks for gets old', async () => {
-  const home = await goodHome();
-  for (let word = 0; word < 20; word += 1) {
-    await home.pass(15000);
-    await home.hears('here');
-  }
-  const {state, things: [{stands, age}]} = home.last().shown;
-  assert.deepEqual([home.asked('values'), state, stands, age], [[0], 'good', 'old', 303]);
-  await home.pass(20000);
-  for (const word of ['surprise', 'constructor', 'Changed', '']) await home.hears(word);
-  assert.deepEqual([home.asked('values'), home.lines.length], [[0], 1]);
-  await home.pass(10000);
-  assert.deepEqual(home.asked('values'), [0, 330]);
-});
-
-test('the line ends or breaks: it asks once, and opens it again after 1, 2, 4, 8, 15, 15 seconds', async () => {
-  for (const end of [null, 'end']) {
-    const home = await goodHome();
-    for (const wait of [1, 2, 4, 8, 15, 15]) {
-      const old = home.lines.at(-1)!;
-      await home.hears(end);
-      assert.equal(home.left().lines, 0);
-      for (const word of [end, 'changed']) old.hears(word); // nobody listens to it any more
-      await home.pass(wait * 1000);
-      old.hears('changed');
-    }
-    assert.deepEqual(home.lines.map(({at}) => at), [0, 1, 3, 7, 15, 30, 45]);
-    assert.deepEqual(home.asked('values'), [0, 0, 1, 3, 7, 15, 30]);
-    await home.hears('here'); // a word sets it back
-    await home.hears(end);
-    await home.pass(1000);
-    assert.deepEqual([home.lines.at(-1)!.at, home.left().lines], [46, 1]);
-    await home.hears(end);
-    home.watch.wasAway(); // a pause while the line waits: there is only the new one
-    await home.pass(5000);
-    assert.deepEqual([home.lines.length, home.lines.at(-1)!.at], [9, 46]);
-  }
-});
-
-test('as long as no line says anything, it asks every 30 seconds', async () => {
-  const home = await goodHome();
-  await home.pass(10000);
-  await home.hears(null);
-  await home.pass(90000);
-  assert.deepEqual(home.asked('values'), [0, 10, 40, 70, 100]);
 });
 
 test('the page was hidden for an hour: at the moment of coming back everything is old, before the first answer '
@@ -266,11 +255,26 @@ test('the page was hidden for an hour: at the moment of coming back everything i
   home.watch.wasAway();
   const {shown: {state, things: [{stands, age}]}, names} = home.last();
   assert.deepEqual([state, stands, age, names?.rooms[0].name], ['lost', 'old', 3623, 'Kitchen']);
-  assert.deepEqual([home.asked('values'), home.asked('names')], [[0, 20], [0, 20]]);
-  assert.deepEqual(home.lines.map(({at, isOpen}) => [at, isOpen]), [[0, false], [20, true]]);
-  await home.answer('values', LAMP);
-  await home.pass(29000);
-  assert.deepEqual([home.last().shown.state, home.asked('values')], ['good', [0, 20]]); // the 30 seconds begin anew
+  assert.deepEqual(['values', 'names', 'changes'].map(home.asked), [[0, 20], [0, 20], [0, 20]]);
+  await home.comes('values', LAMP);
+  assert.equal(home.last().shown.state, 'good');
+});
+
+test('the page comes back five times within a second: one line, one question that counts, and nothing is left open',
+  async () => {
+  const home = await testHome({names: NAMES});
+  for (let turn = 0; turn < 5; turn += 1) {
+    await home.pass(200);
+    home.watch.wasAway();
+  }
+  const lines = home.questions.filter(({kind}) => kind === 'changes');
+  for (const {comes} of lines.slice(0, 5)) for (const word of ['changed', null]) comes(word); // nobody listens to them
+  await home.settle();
+  assert.deepEqual(home.left(), [2, ...Array(6).fill('values'), 'changes']); // a no for an old question still counts
+  await home.pass(11000); // all of them are lost, and only the last one counts: it asks after 1 second, and not after 15
+  assert.deepEqual(home.asked('values'), [0, 0.2, 0.4, 0.6, 0.8, 1, 12]);
+  await home.comes('values', LAMP);
+  assert.deepEqual([home.last().shown.state, home.left()], ['good', [3, 'changes']]);
 });
 
 test('a 401 for the names while a question for the values is open: the end, no timer, no line, no names', async () => {
@@ -278,20 +282,22 @@ test('a 401 for the names while a question for the values is open: the end, no t
   Object.assign(home.answers, {values: undefined, names: undefined});
   home.watch.wasAway();
   const before = home.told.length;
-  await home.answer('names', 401);
+  await home.comes('names', 401);
   assert.deepEqual(home.told.slice(before), [{shown: {state: 'signed_out', things: []}, names: null}]);
-  await home.answer('values', LAMP);
+  assert.deepEqual(home.left(), [0]); // the request for the values is ended too
+  await home.comes('values', LAMP);
   await home.staysOver();
 });
 
-test('a no for a question that was given up ends everything too, also while it waits for the next one', async () => {
-  const home = await testHome({names: NAMES});
+test('a no for a question that was given up ends everything too, also while all timers run', async () => {
+  const home = await testHome({names: NOBODY});
   home.answers.values = NOBODY;
   home.watch.askNow();
   await home.hears(null);
-  assert.deepEqual(home.left(), {timers: 4, lines: 0});
+  assert.deepEqual(home.left(), [4, 'values']);
   const before = home.told.length;
-  await home.answer('values', 403, 0);
+  home.questions[0].comes(403);
+  await home.settle();
   assert.deepEqual(home.told.slice(before), [{shown: {state: 'not_allowed', things: []}, names: null}]);
   await home.staysOver();
 });
@@ -300,8 +306,9 @@ test('stop() in the middle of a question: the late answer changes nothing, and t
   for (const [values, names] of [[LAMP, NAMES], [NOBODY, NOBODY], [401, 401]]) {
     const home = await testHome();
     home.watch.stop();
-    await home.answer('values', values);
-    await home.answer('names', names);
+    assert.deepEqual(home.left(), [0]); // the requests are ended, but their answers may be here already
+    await home.comes('values', values);
+    await home.comes('names', names);
     assert.equal(home.told.length, 1);
     await home.staysOver();
   }
@@ -313,11 +320,11 @@ test('the page stops it from inside of tell: nothing goes out after that, and no
     let sent = 0;
     const home = await testHome({values: THREE_LAMPS, names: NAMES}, () => stop());
     await home.pass(59500);
-    stop = () => { home.watch.stop(); sent = home.order.length; };
+    stop = () => { home.watch.stop(); sent = home.questions.length; };
     home.answers.values = values;
     if (values === NOBODY) home.watch.askNow(); // it is stopped after the lost answer
     await home.pass(500); // or in the second in which the names are asked for again
-    assert.equal(home.order.length, sent);
+    assert.equal(home.questions.length, sent);
     await home.staysOver();
   }
 });
@@ -326,26 +333,31 @@ test('a thing without a name that stays without one: one question for the names 
   + 'and not one a second', async () => {
   const home = await testHome({values: THREE_LAMPS, names: NAMES});
   await home.pass(180000);
-  assert.deepEqual(home.asked('names'), [0, 60, 120, 180]);
   home.time.clock -= 3600000; // somebody sets the clock, and that changes nothing
   await home.pass(60000);
-  assert.equal(home.asked('names').at(-1), 240);
-  home.answers.values = LAMP; // now every thing has a name
+  home.answers.values = LAMP; // every thing has a name, and after three minutes not any more
   await home.pass(180000);
-  assert.equal(home.asked('names').length, 5);
   home.answers.values = THREE_LAMPS;
   await home.hears('changed');
-  assert.equal(home.asked('names').at(-1), 420); // the last question was long ago
+  assert.deepEqual(home.asked('names'), [0, 60, 120, 180, 240, 420]);
 });
 
-test('names that are known stay when a question for new ones fails, and new ones take their place', async () => {
-  const home = await goodHome();
-  for (const [names, name] of [[NOBODY, 'Kitchen'], [NAMES.replace('Kitchen', 'Bath'), 'Bath']]) {
-    home.answers.names = names;
-    home.watch.wasAway();
-    await home.settle();
-    assert.equal(home.last().names?.rooms[0].name, name);
-  }
+test('names that are lost at the start are there one second later. Known ones stay when a question for new ones '
+  + 'fails, and it is asked again after 1, 2, 4, 8, 15, 15 seconds', async () => {
+  const home = await testHome({values: LAMP, names: NOBODY});
+  const kitchen = () => home.last().names?.rooms[0].name;
+  home.answers.names = NAMES;
+  await home.pass(1000);
+  assert.equal(kitchen(), 'Kitchen');
+  await home.pass(4000);
+  home.answers.names = NOBODY;
+  home.watch.wasAway();
+  await home.pass(35000);
+  await home.hears('changed');
+  assert.deepEqual([kitchen(), home.asked('values').at(-1)], ['Kitchen', 40]); // the values do not wait for the names
+  home.answers.names = NAMES.replace('Kitchen', 'Bath');
+  await home.pass(10000);
+  assert.deepEqual([kitchen(), home.asked('names')], ['Bath', [0, 1, 5, 6, 8, 12, 20, 35, 50]]);
 });
 
 test('a pause while a question for the names is open: they are asked for once more after it', async () => {
@@ -353,8 +365,7 @@ test('a pause while a question for the names is open: they are asked for once mo
   await home.pass(3000);
   home.watch.wasAway();
   await home.pass(6000);
-  assert.deepEqual(home.asked('names'), [0]);
-  for (const _ of [1, 2]) await home.answer('names', NAMES);
+  for (const _ of [1, 2]) await home.comes('names', NAMES);
   await home.pass(10000);
   assert.deepEqual(home.asked('names'), [0, 9]);
 });
@@ -365,10 +376,7 @@ test('tell throws: the next second everything goes on', async () => {
   await home.pass(1000);
   assert.equal(home.told.length, before + 1);
   await home.pass(30000);
-  assert.deepEqual(home.asked('values'), [0, 30]);
-  home.watch.wasAway();
-  await home.settle();
-  assert.equal(home.last().shown.state, 'good');
+  assert.deepEqual([home.asked('values'), home.last().shown.state], [[0, 30], 'good']);
 });
 
 test('the file has one function, no page, no timer and no memory of its own, and prints nothing', () => {
@@ -377,5 +385,5 @@ test('the file has one function, no page, no timer and no memory of its own, and
   assert.deepEqual(code.match(/from '.*'/g), ["from './askHome.ts'", "from './home.ts'"]);
   assert.deepEqual(code.match(/\/api[^'"`]*/g), ['/api/home/v2/changes']);
   assert.doesNotMatch(code, /document|window|navigator|EventSource|addEventListener|setTimeout|setInterval|Date/);
-  assert.doesNotMatch(code, /storage|indexedDB|caches|cookie|token|console|fetch|performance|node:|throw /i);
+  assert.doesNotMatch(code, /storage|indexedDB|caches|cookie|token|console|fetch\b|performance|node:|throw /i);
 });

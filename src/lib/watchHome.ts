@@ -4,21 +4,24 @@
 // The values are always in one of four states:
 //   asking   A question is on its way. Whoever wants to ask now is remembered, and all of them are one wish. After a
 //            good answer it is quiet, or asking once more if there is a wish. After a lost one it is waiting.
-//   quiet    The last answer was good. It is asking again when the line says changed, when the line ends, and when
-//            no word has come for 30 seconds.
+//   quiet    The last answer was good. It is asking again after 30 seconds, or before that: when the line says
+//            changed, when a new line says its first word, and when the line ends.
 //   waiting  The last answer was lost. It is asking again after 1, 2, 4, 8, and then always 15 seconds. Nothing on the
 //            line makes this shorter.
-//   over     The home said no, or the page stopped it. Nothing runs any more, and nothing leads out of here.
+//   over     The home said no, or the page stopped it. What is still on its way is ended, nothing runs any more, and
+//            nothing leads out of here.
 // From the first three, askNow and wasAway lead to asking at once.
 //
-// The line is open, or it waits for the same times until it is opened again. A word on it sets them back.
-// The names are asked for at the start, after a pause, and once a minute as long as a thing has none.
+// The line is open until it ends, and 30 seconds without a word are its end too. Then it waits for the same times
+// until it is opened again. A word on it sets them back.
+// The names are asked for at the start and after a pause, after the same times when they were lost, and once a minute
+// as long as a thing has none.
 import {askNames, askValues, type Tools} from './askHome.ts';
 import {called, HomeClient, type Names, type Shown} from './home.ts';
 
 const LINE = '/api/home/v2/changes';
 const SECOND = 1000;
-const SILENCE = 30 * SECOND;
+const HALF_MINUTE = 30 * SECOND;
 const MINUTE = 60 * SECOND;
 // After so many that were lost in a row: 1, 2, 4, 8, and then always 15 seconds.
 const waitAfter = (lost: number) => Math.min(2 ** (lost - 1), 15) * SECOND;
@@ -26,8 +29,8 @@ const waitAfter = (lost: number) => Math.min(2 ** (lost - 1), 15) * SECOND;
 export type WatchTools = Tools & {
   // Acts again and again. Gives back what ends it.
   every: (milliseconds: number, act: () => void) => () => void;
-  // Opens the line. hears gets the name of each word on it, and null (or the word end) when the line has ended or
-  // broken. Gives back what closes it.
+  // Opens the line. hears gets the name of each word on it, and null when the line has ended or broken. Gives back
+  // what closes it.
   listen: (address: string, hears: (word: string | null) => void) => () => void;
 };
 export type Told = {shown: Shown; names: Names | null};
@@ -36,6 +39,12 @@ export type Told = {shown: Shown; names: Names | null};
 // answer, and every second.
 export function watchHome(site: string, room: string | null, tools: WatchTools, tell: (told: Told) => void) {
   const client = new HomeClient(site, room);
+  const stopper = new AbortController(); // at the end it ends what is still on its way
+  const {fetcher} = tools; // by itself, because a browser refuses it as a part of something else
+  const asking: Tools = {
+    ...tools,
+    fetcher: (address, init) => fetcher(address, {...init, signal: AbortSignal.any([init.signal!, stopper.signal])}),
+  };
   const timers = new Map<string, () => void>(); // the ones that run, and what ends them
   let isOver = false;
 
@@ -45,34 +54,36 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
   let pressed = -Infinity; // when a press has asked the last time. All times here are on the stopwatch
 
   let line: {close: () => void} | null = null;
+  let isNewLine = false; // until its first word
   let lostLines = 0; // in a row
 
   let names: Names | null = null;
   let namesAsked = 0; // the last time
   let isAskingNames = false;
-  let wantsNames = false; // even if every thing has a name
+  let wantsNames = false; // once more, after the question that is open
+  let lostNames = 0; // in a row
 
   async function ask() {
     if (isOver) return;
     endTimer('ask');
     hasWish = false;
-    client.givesUp();
+    client.givesUp(); // its request goes on, because a no for it still counts
     question += 1;
     const mine = question;
-    await askValues(client, tools);
+    await askValues(client, asking);
     if (client.isOver) hearsNo();
     if (isOver || mine !== question) return;
     const isGood = client.shows(tools.now()).state === 'good';
     lostAnswers = isGood ? 0 : lostAnswers + 1;
-    if (!isGood) startTimer('ask', waitAfter(lostAnswers), ask);
-    else if (hasWish) ask();
+    if (isGood && hasWish) ask();
+    else startTimer('ask', isGood ? HALF_MINUTE : waitAfter(lostAnswers), ask);
     say();
   }
 
   // While it is waiting, the next question comes by itself.
   function wish() {
     if (client.isAsking) hasWish = true;
-    else if (!timers.has('ask')) ask();
+    else if (lostAnswers === 0) ask();
   }
 
   // For a person who presses. One press in a second counts, and the others are nothing.
@@ -83,15 +94,13 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     ask();
   }
 
-  // For the end of a pause. The start is one too, and nothing was known before it. The line is opened before the
-  // question goes out, so that no change falls between the two.
+  // For the end of a pause. The start is one too, and nothing was known before it.
   function wasAway() {
     if (isOver) return;
     client.wasAway();
-    wantsNames = true;
-    openLine();
-    startTimer('silence', SILENCE, wish);
     ask();
+    askForNames();
+    openLine();
     say();
   }
 
@@ -99,11 +108,13 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     closeLine();
     const mine = {close: () => {}};
     line = mine;
+    isNewLine = true;
+    startTimer('line', HALF_MINUTE, lineEnds);
     mine.close = tools.listen(LINE, (word) => { if (line === mine) hears(word); });
+    if (line !== mine) mine.close(); // it has ended already, while it was opened
   }
 
   function closeLine() {
-    endTimer('line');
     const open = line;
     line = null; // first, because a line may say its end also when somebody closes it
     open?.close();
@@ -111,29 +122,35 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
 
   // The line says only when to ask. Whatever else comes with a word is not looked at.
   function hears(word: string | null) {
-    const name = word ?? 'end';
-    if (!['changed', 'here', 'end'].includes(name)) return;
-    startTimer('silence', SILENCE, wish);
-    if (name === 'end') {
-      closeLine();
-      lostLines += 1;
-      startTimer('line', waitAfter(lostLines), openLine);
-    } else {
-      lostLines = 0;
-    }
-    if (name !== 'here') wish();
+    if (word === null) return lineEnds();
+    if (word !== 'changed' && word !== 'here') return;
+    startTimer('line', HALF_MINUTE, lineEnds);
+    lostLines = 0;
+    if (word === 'changed' || isNewLine) wish();
+    isNewLine = false;
+  }
+
+  function lineEnds() {
+    closeLine();
+    lostLines += 1;
+    startTimer('line', waitAfter(lostLines), openLine);
+    wish();
   }
 
   async function askForNames() {
-    if (isAskingNames) return; // they stay wanted, and say() comes back to it
+    wantsNames = isAskingNames;
+    if (isAskingNames) return;
+    endTimer('names');
     isAskingNames = true;
-    wantsNames = false;
     namesAsked = tools.now().stopwatch;
-    const found = await askNames(client, tools);
+    const found = await askNames(client, asking);
     isAskingNames = false;
     if (client.isOver) hearsNo();
     if (isOver) return;
     names = found ?? names;
+    lostNames = found ? 0 : lostNames + 1;
+    if (!found) startTimer('names', waitAfter(lostNames), askForNames);
+    else if (wantsNames) askForNames();
     say();
   }
 
@@ -142,12 +159,10 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     const now = tools.now();
     const shown = client.shows(now);
     const isNameless = shown.things.some((thing) => called(names, thing).name === null);
-    if (wantsNames || (isNameless && now.stopwatch - namesAsked >= MINUTE)) askForNames();
+    if (isNameless && now.stopwatch - namesAsked >= MINUTE) askForNames();
     try {
       tell({shown, names});
-    } catch {
-      // This is a problem of the page. It is told again in a second.
-    }
+    } catch {} // this is a problem of the page, and it is told again in a second
   }
 
   function hearsNo() {
@@ -160,6 +175,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
   function stop() {
     isOver = true;
     names = null;
+    stopper.abort();
     closeLine();
     for (const name of timers.keys()) endTimer(name);
   }
