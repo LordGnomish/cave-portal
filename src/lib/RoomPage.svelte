@@ -2,12 +2,12 @@
   import type {Room} from './homeScreen.ts';
   import LampRow from './LampRow.svelte';
 
-  let {room, home}: {room: Room; home: {address: string; name?: string}} = $props();
+  let {room, back}: {room: Room; back: {address: string; name: string}} = $props();
 </script>
 
 <section class="room list">
   <div class="beside">
-    <a href={home.address} aria-label={home.name}>
+    <a href={back.address} aria-label={back.name}>
       <svg aria-hidden="true" width="32" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </a>

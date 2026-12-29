@@ -23,7 +23,7 @@
   const askEveryFiveSeconds: KeepAsking<Tools> = (site, room, tools, tell) => {
     const client = new HomeClient(site, room);
     let names: Names | null = null;
-    const tellAll = () => tell(client.shows(tools.now()), names);
+    const tellAll = () => tell({shown: client.shows(tools.now()), names});
     const askNow = () => {
       tellAll();
       askValues(client, tools).then(tellAll);

@@ -84,7 +84,7 @@ for (const width of [390, 1280]) for (const colorScheme of ['dark', 'light'] as 
     await expect(page.locator('.rooms')).toHaveCSS('display', width === 1280 ? 'grid' : 'block');
     expect(await flaws(page)).toEqual([]);
     await page.keyboard.press('Shift+Tab');
-    await expect(page.locator(':focus')).toHaveAccessibleName(headline);
+    await expect(page.locator(':focus')).toHaveAccessibleName(isTurkish ? 'Geri' : 'Back');
     await page.keyboard.press('Enter');
     await expect(tile).toBeFocused();
     await page.goBack();

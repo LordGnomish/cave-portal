@@ -1,8 +1,7 @@
 <script lang="ts" module>
-  import type {Names, Shown} from './home.ts';
-  type Tell = (shown: Shown, names: Names | null) => void;
+  import type {Told} from './watchHome.ts';
   // It asks the home again and again, and tells what came. Which tools it needs is its own matter: they are only handed on.
-  export type KeepAsking<Tools> = (site: string, room: string | null, tools: Tools, tell: Tell) =>
+  export type KeepAsking<Tools> = (site: string, room: string | null, tools: Tools, tell: (told: Told) => void) =>
     {askNow: () => void; wasAway: () => void; stop: () => void};
 </script>
 
@@ -16,16 +15,19 @@
 
   let {keepAsking, tools, isInvented}: {keepAsking: KeepAsking<Tools>; tools: Tools; isInvented: boolean} = $props();
 
-  // Turkish today. Another language needs only its part of home-words.json. English is for all the others.
+  // Turkish today, and English for all the others. A new language needs its part of home-words.json, and its own words.
   const wanted = navigator.language.split('-')[0] as keyof typeof words;
   const language = words[wanted] ? wanted : 'en';
-  let heard = $state.raw<{shown: Shown; names: Names | null}>({shown: {state: 'nothing', things: []}, names: null});
+  // All words that the page has itself.
+  const own = language === 'tr'
+    ? {back: 'Geri', invented: 'Bu uydurma bir ev. Burada gördüğün hiçbir şey gerçek değil.'}
+    : {back: 'Back', invented: 'This is an invented home. Nothing that you see here is real.'};
+  let heard = $state.raw<Told>({shown: {state: 'nothing', things: []}, names: null});
   let address = $state(location.hash);
   let asking: ReturnType<KeepAsking<Tools>>;
 
   const screen = $derived(homeScreen(heard.shown, heard.names, words[language]));
   const open = $derived(screen.rooms.find((room) => addressOf(room) === address));
-  const title = $derived(screen.headline || screen.notice?.title);
 
   // The address of a room is its id. What has no name yet has no id, and no id begins with a dash.
   const addressOf = ({id}: Room) => `#${id ?? '-'}`;
@@ -40,21 +42,17 @@
 
   onMount(() => {
     document.documentElement.lang = language;
-    asking = keepAsking('site-1', null, tools, (shown, names) => { heard = {shown, names}; });
+    asking = keepAsking('site-1', null, tools, (told) => { heard = told; });
     return () => asking.stop();
   });
 </script>
 
-<svelte:head><title>{open?.name ?? title}</title></svelte:head>
+<svelte:head><title>{open?.name ?? (screen.headline || screen.notice?.title)}</title></svelte:head>
 <svelte:window onhashchange={follow} />
 <svelte:document onvisibilitychange={() => document.hidden || asking.wasAway()} />
 
 <main class="home">
-  {#if isInvented}
-    <p class="card">{language === 'tr'
-      ? 'Bu uydurma bir ev. Burada gördüğün hiçbir şey gerçek değil.'
-      : 'This is an invented home. Nothing that you see here is real.'}</p>
-  {/if}
+  {#if isInvented}<p class="card">{own.invented}</p>{/if}
   {#if screen.headline}
     <header>
       <h1>{screen.headline}</h1>
@@ -75,6 +73,6 @@
       {#each screen.rooms as room}
         <li><RoomTile {room} address={addressOf(room)} isLost={screen.notice !== null} /></li>{/each}
     </ul>
-    {#if open}<RoomPage room={open} home={{address: '#', name: title}} />{/if}
+    {#if open}<RoomPage room={open} back={{address: '#', name: own.back}} />{/if}
   </div>
 </main>
