@@ -169,16 +169,21 @@ test('the home never answers: the page says so, each question ends after ten sec
   await page.clock.fastForward(10000);
   await expect.poll(home.open).toEqual([]);
 });
-test('the line breaks: the browser does not open it again, the page does after a second', async ({page}) => {
-  const line = {contentType: 'text/event-stream', body: 'retry: 1\nevent: here\ndata: {}\n\n'};
+for (const [name, line] of [
+  ['the line breaks', {contentType: 'text/event-stream', body: 'retry: 1\nevent: here\ndata: {}\n\n'}],
+  ['the server answers the line with 404', {status: 404}],
+] as const) test(`${name}: the browser does not open it again, the page does after a second, and the values go on`, async ({page}) => {
   let lines = 0;
   await page.route('**/changes', (route) => { lines += 1; return route.fulfill(line); });
-  await visit(page, '/home');
-  await expect(page.getByRole('heading')).toBeVisible();
+  const home = await visit(page, '/home');
+  await expect(page.getByRole('heading')).toHaveText('2 lamps are on, no word from 1 lamp');
+  await expect.poll(home.open).toEqual([]);
   await page.waitForTimeout(100); // the browser itself would have opened it again after one millisecond
   expect(lines).toBe(1);
+  home.answers = inventedHome([]).fetcher;
   await page.clock.fastForward(1000);
-  await expect.poll(() => lines).toBe(2);
+  await expect(page.getByRole('heading')).toHaveText('There is no lamp here');
+  expect(lines).toBe(2);
 });
 test('the page is left while it asks: the questions and the line end at once, and a late answer changes nothing', async ({page}) => {
   const late = Promise.withResolvers<void>();
