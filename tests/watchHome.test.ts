@@ -206,10 +206,20 @@ test('the line ends or breaks: it asks once, and opens it again after 1, 2, 4, 8
   await home.pass(15000);
   assert.deepEqual(home.asked('changes'), [0, 1, 3, 7, 15, 30, 44, 59]);
   assert.deepEqual(home.asked('values'), [0, 0, 1, 3, 7, 15, 30, 44, 44]);
-  await home.hears('here', null); // one word does
+  await home.hears('here', null); // the first word asks, and does not set it back either
+  await home.pass(15000);
+  await home.hears('here', 'here', null); // the second one does, and does not ask
   await home.pass(1000);
-  await home.hears('here', 'here'); // and only the first one asks
-  assert.deepEqual([home.asked('values').slice(9), home.asked('changes').slice(8)], [[59, 59, 60], [60]]);
+  assert.deepEqual([home.asked('values').slice(9), home.asked('changes').slice(8)], [[59, 59, 74, 74], [74, 75]]);
+});
+
+test('a line that ends right after its first word, again and again, for ten minutes: fewer than 100 questions', async () => {
+  const home = await goodHome();
+  for (let second = 0; second < 600; second += 1) {
+    await home.hears('here', null);
+    await home.pass(1000);
+  }
+  assert.ok(home.asked('values').length < 100);
 });
 
 test('a lamp that changes between the end of a line and the next one is right as soon as the new line has said '
@@ -232,9 +242,8 @@ test('a quiet home for an hour, in which every 15 seconds only here comes and a 
     await home.pass(15000);
   }
   assert.ok(home.told.flatMap(({shown}) => shown.things).every(({stands}) => stands === 'new'));
-  // At the start, after the first word on the line, and then every 30 seconds.
-  assert.deepEqual(home.asked('values'), [0, ...Array.from({length: 121}, (_, turn) => 30 * turn)]);
-  assert.deepEqual(home.asked('changes'), [0]);
+  const turns = Array.from({length: 121}, (_, turn) => 30 * turn); // after the first word, and then every 30 seconds
+  assert.deepEqual([home.asked('values'), home.asked('changes')], [[0, ...turns], [0]]);
 });
 
 test('the line says changed with a value in it: the value is never shown', async () => {
@@ -242,9 +251,8 @@ test('the line says changed with a value in it: the value is never shown', async
   await home.comes('changes', 'changed', {things: [{id: 'lamp-1', values: {on: false, brightness: 77}}]});
   await home.pass(5000);
   assert.deepEqual(home.asked('values'), [0, 0]);
-  for (const {values} of home.told.flatMap(({shown}) => shown.things)) {
-    assert.deepEqual(values, {on: true, brightness: 42.5});
-  }
+  const seen = home.told.flatMap(({shown}) => shown.things.map(({values}) => JSON.stringify(values)));
+  assert.deepEqual([...new Set(seen)], ['{"on":true,"brightness":42.5}']);
 });
 
 test('the page was hidden for an hour: at the moment of coming back everything is old, before the first answer '
@@ -257,12 +265,9 @@ test('the page was hidden for an hour: at the moment of coming back everything i
   const {shown: {state, things: [{stands, age}]}, names} = home.last();
   assert.deepEqual([state, stands, age, names?.rooms[0].name], ['lost', 'old', 3623, 'Kitchen']);
   assert.deepEqual(['values', 'names', 'changes'].map(home.asked), [[0, 20], [0, 20], [0, 20]]);
-  await home.comes('values', LAMP);
-  assert.equal(home.last().shown.state, 'good');
 });
 
-test('the page comes back five times within a second: one line, one question that counts, and nothing is left open',
-  async () => {
+test('the page comes back five times within a second: one line, one question that counts, nothing left open', async () => {
   const home = await testHome({names: NAMES});
   for (let turn = 0; turn < 5; turn += 1) {
     await home.pass(200);

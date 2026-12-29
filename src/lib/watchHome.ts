@@ -13,7 +13,7 @@
 // From the first three, askNow and wasAway lead to asking at once.
 //
 // The line is open until it ends, and 30 seconds without a word are its end too. Then it waits for the same times
-// until it is opened again. A word on it sets them back.
+// until it is opened again. The second word on it sets them back.
 // The names are asked for at the start and after a pause, after the same times when they were lost, and once a minute
 // as long as a thing has none.
 import {askNames, askValues, type Tools} from './askHome.ts';
@@ -125,7 +125,7 @@ export function watchHome(site: string, room: string | null, tools: WatchTools, 
     if (word === null) return lineEnds();
     if (word !== 'changed' && word !== 'here') return;
     startTimer('line', HALF_MINUTE, lineEnds);
-    lostLines = 0;
+    if (!isNewLine) lostLines = 0; // a line that always ends after its first word is not well
     if (word === 'changed' || isNewLine) wish();
     isNewLine = false;
   }
