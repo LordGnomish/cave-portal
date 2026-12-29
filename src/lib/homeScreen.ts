@@ -64,7 +64,7 @@ function aboutLamps(things: ShownThing[], isLost: boolean, words: Words): string
   const lamps = things.filter(({kind}) => kind === 'lamp');
   if (lamps.length === 0) return words.lamps.none;
   // In a lost home nothing is new. What counts then is what the home stood behind the last time.
-  const sure = lamps.filter(({stands, why}) => isLost ? why === null : stands === 'new');
+  const sure = lamps.filter(({stands, why}) => isLost ? !why : stands === 'new');
   const on = sure.filter(({values}) => values?.on === true).length;
   const off = sure.filter(({values}) => values?.on === false).length;
   const unsure = lamps.length - on - off;
@@ -101,7 +101,7 @@ const light = (brightness: unknown) => typeof brightness === 'number' ? Math.max
 function sentenceOf({kind, stands, age, values, why}: ShownThing, words: Words): string {
   if (kind !== 'lamp' && kind !== 'air') return words.something_new;
   // Every object has a part with the name "constructor", but that is no reason.
-  const reason = why === null ? '' : words.reasons[Object.hasOwn(words.reasons, why) ? why : 'other'];
+  const reason = why ? words.reasons[Object.hasOwn(words.reasons, why) ? why : 'other'] : '';
   if (!values) return reason || words.something_new;
   const ago = stands === 'new' ? null : agoOf(age!, words); // where there is a value, there is an age too
   const sentence = kind === 'lamp' ? aboutLamp(values, ago, words) : aboutAir(values, ago, words);
