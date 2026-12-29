@@ -78,7 +78,7 @@ class ReferenceTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         results = [json.loads(line) for line in result.stdout.splitlines()]
-        self.assertEqual(len(results), len(cases))
+        self.assertEqual([one["n"] for one in results], list(range(147 + 77)))
         for (kind, example, expected), output in zip(checks, results):
             shows = [entry for entry in output["trace"] if isinstance(entry, dict)]
             if kind == "values":
