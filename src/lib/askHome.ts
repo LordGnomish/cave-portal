@@ -46,8 +46,7 @@ async function answerTo(address: string, {fetcher, wait}: Tools): Promise<Answer
   } catch {
     return {problem: 'network'};
   } finally {
-    // Whatever is still on its way is not wanted any more.
-    stopper.abort();
+    stopper.abort(); // whatever is still on its way is not wanted any more
   }
 }
 

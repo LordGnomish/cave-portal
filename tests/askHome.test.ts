@@ -10,9 +10,7 @@ const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.ur
 const {texts, values, names, called: callings, talks} = JSON.parse(read('contracts/home-2.json'));
 const JSON_TYPE = 'Application/JSON ; charset=utf-8';
 const ONE = {type: JSON_TYPE, text: 'one'};
-const fail = () => {
-  throw new TypeError('nobody is there');
-};
+const fail = () => { throw new TypeError('nobody is there'); };
 
 // A client and its home. Every question waits there until the test lets something come.
 function testHome(room: string | null = 'room-1') {
@@ -76,8 +74,7 @@ test('both files of the contract are the same as in the other client', () => {
   ]);
 });
 
-// Two cases of the card are among the talks: a question's time is taken before it goes out,
-// and two questions overlap, the first answer comes last, and it changes nothing.
+// The talks cover two more cases of the card: the time of a question, and two questions that overlap.
 test('every example of contracts/home-2.json, in all four lists', async () => {
   const wrong: string[] = [];
   for (const example of values) {
@@ -116,7 +113,7 @@ test('it asks with GET, on the same origin, keeps nothing, and gives it 10 secon
   const asked = [testHome(null).ask(), testHome().ask(), testHome().ask(askNames)];
   for (const {milliseconds, owner, init: {signal, ...options}} of asked) {
     assert.deepEqual(options, {method: 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'manual'});
-    // A browser refuses fetch when it is called as a part of another object.
+    // The owner is there because a browser refuses fetch as a part of another object.
     assert.deepEqual([milliseconds, owner, signal.aborted], [10000, undefined, false]);
   }
   assert.deepEqual(asked.map(({address}) => address.replace(/=[0-9a-f]{32}/, '=WORD')), [
@@ -235,9 +232,14 @@ test('cases that the examples do not have', async () => {
   assert.equal(home.state(), 'good');
   // In the names: signs that nobody can see, and ids that are none. But a heart may say how it looks.
   for (const [from, to] of [['Ceiling', 'a\u061cb'], ['Ceiling', '\u3164'], ['Ceiling', '\u2764\ufe0f'],
-    ['lamp-1', 'Lamp'], ['"lamp"', '"Lamp"'], ['room-1', 'Room']]) {
+    ['lamp-1', 'Lamp'], ['"lamp"', '"Lamp"'], ['"rooms":[', '"rooms":[{"id":"Room","name":"x"},']]) {
     texts.odd = texts['names: a room and a lamp'].replaceAll(from, to);
     const given = await answer(home.ask(askNames), {type: JSON_TYPE, text: 'odd'});
     assert.equal(given !== null, to === '\u2764\ufe0f', to);
   }
+  // In the whole home too, every thing is in a room with a right id.
+  const whole = testHome(null);
+  texts.odd = texts['the whole home'].replace('room-2', 'Room');
+  await answer(whole.ask(), {type: JSON_TYPE, text: 'odd'});
+  assert.equal(whole.state(), 'nothing');
 });

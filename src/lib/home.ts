@@ -94,8 +94,7 @@ function shown({id, room, kind, age, holds, values, why}: Thing, gone: number, i
   if (!known) return {id, room, kind, stands: 'strange', age: null, values: null, why: null};
   const said = Object.fromEntries(Object.keys(known).map((name) => [name, values?.[name] ?? null]));
   if (!saysSomething(said)) return {id, room, kind, stands: 'unknown', age: null, values: null, why};
-  // Where there is a value, there are an age and a time too.
-  const old = 1000 * age! + gone;
+  const old = 1000 * age! + gone; // where there is a value, there are an age and a time too
   const isNew = !isLost && why === null && old < 1000 * holds!;
   return {id, room, kind, stands: isNew ? 'new' : 'old', age: Math.floor(old / 1000), values: said, why};
 }
