@@ -17,8 +17,10 @@ function textsIn(value: any, way = ''): [string, string][] {
   return Object.entries(value ?? {}).flatMap(([key, part]) => textsIn(part, `${way}/${key}`));
 }
 
-test('the words and the examples of the screen are the same as in the app', () => {
+test('the contract is the one of the house, and the words and the examples of the screen are the same as in the app', () => {
   const sumOf = (name: string) => createHash('sha256').update(read(name)).digest('hex');
+  assert.equal(sumOf('contracts/home-2.md'), '5492a820787167a70363b1b339ee1ad38b237f800317feda3d8e0fb1e0642b91');
+  assert.equal(sumOf('contracts/home-2.json'), 'ecc273b63a954ef2b577d7e4e1591c62e4462426a6d155e838344d7d5c898f76');
   assert.equal(sumOf('contracts/home-words.json'), '256e6af7ce036a91f5ae14ef8f4bf6b8e54e1a43ffd77be34c2a885ad936d67c');
   assert.equal(sumOf('contracts/home-screen.json'), 'f629654aef50fbbcfd5d9e7d35a194e74d2bca716faef02bc0e15c13262f82e8');
 });
