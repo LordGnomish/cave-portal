@@ -19,8 +19,8 @@
     start = {isInvented, tools};
   });
 
-  // Until card C12-10 brings something better. It asks for the names only until it has them.
-  const askEveryFiveSeconds: KeepAsking = (site, room, tools, tell) => {
+  // Until watchHome.ts stands here. That one needs every and listen as tools, and no wait.
+  const askEveryFiveSeconds: KeepAsking<Tools> = (site, room, tools, tell) => {
     const client = new HomeClient(site, room);
     let names: Names | null = null;
     const tellAll = () => tell(client.shows(tools.now()), names);

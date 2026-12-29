@@ -105,8 +105,7 @@ for (const [name, house] of [
 ] as [string, Room[]][]) {
   test(`${name}: nothing overlaps and nothing is cut off, also with letters twice as large`, async ({page}) => {
     await visit(page, '/home', inventedHome(house));
-    const lamps = house.flatMap(([, , inside]) => inside);
-    await expect(page.locator('h1, .tile, .bar')).toHaveCount(1 + house.length + lamps.length);
+    await expect(page.locator('h1, .tile, .bar')).toHaveCount(1 + house.length + house.flatMap(([, , lamps]) => lamps).length);
     for (const address of ['', '#room-1']) for (const width of [320, 390, 1280]) for (const letters of ['100%', '200%']) {
       await page.setViewportSize({width, height: 800});
       await page.evaluate(([address, letters]) => {
@@ -148,6 +147,7 @@ test('signed out while a room is open: no room, no name and no value is left', a
   const home = await visit(page, '/home#room-1');
   await expect(page.getByText('75%')).toBeVisible();
   await page.clock.fastForward(4999);
+  await page.evaluate(() => fetch('/home')); // what was asked before this has its answer
   home.answers = async () => new Response(null, {status: 401});
   await page.clock.fastForward(1); // now it is asked again, and not before
   await expect(page.getByRole('status')).toContainText('You are signed out');
