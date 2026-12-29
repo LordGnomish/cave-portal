@@ -1,0 +1,20 @@
+name: Night
+# Gives 100000 invented answers and talks to the panel and to the second reader, with other ones each night.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: night
+jobs:
+  compare:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # The number of the run is the number for chance. Whoever wants to see a difference again takes the same one.
+      - run: python3 night/compare.py "$GITHUB_RUN_NUMBER" 100000

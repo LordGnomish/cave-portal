@@ -19,8 +19,10 @@ jobs:
           persist-credentials: false
       - name: Shared synthetic fixture checks
         run: python3 contracts/reference.py
-      - name: The second reader of the contract
-        run: python3 -m unittest discover -s night
+      - name: The second reader of the contract, and 2000 invented answers for it and the panel
+        run: |
+          python3 -m unittest discover -s night
+          python3 night/compare.py 1 2000
       - name: Reproducible locked build and tests
         run: |
           set -euo pipefail
