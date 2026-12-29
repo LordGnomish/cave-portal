@@ -161,7 +161,7 @@ test('the home is lost when somebody comes back to the page: everything looks ol
 test('the home never answers: the page says so, each question ends after ten seconds, and at most two are open', async ({page}) => {
   const home = await visit(page, '/home', () => new Promise(() => {}));
   await expect(page.getByRole('status')).toContainText('No word from the home yet');
-  for (let turn = 0; turn < 15; turn += 1) { // for a minute, it comes out of the memory of the browser every four seconds
+  for (let turn = 0; turn < 15; turn += 1) { // for a minute, the page comes out of the memory of the browser every four seconds
     await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
     await expect.poll(() => home.open().filter((kind) => kind === 'values')).toHaveLength(2);
     await page.clock.fastForward(4000);
@@ -190,7 +190,8 @@ test('the page is left while it asks: the questions and the line end at once, an
   await page.route('**/changes', () => {}); // this line stays open
   const home = await visit(page, '/home', (...question) => late.promise.then(() => inventedHome().fetcher(...question)));
   await expect.poll(home.open).toEqual(['changes', 'names', 'values']);
-  await page.evaluate(() => document.body.appendChild(Object.assign(document.createElement('a'), {href: '/'})).click());
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<a href="/">Away</a>'));
+  await page.getByText('Away').click();
   await page.clock.runFor(1000); // SvelteKit waits a moment before it goes
   await expect(page).toHaveTitle('Cave Portal — local demo');
   await expect.poll(home.open).toEqual([]);

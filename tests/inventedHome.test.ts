@@ -16,14 +16,6 @@ test('it has six rooms, air, a lamp that is silent, one without a name, and some
     ['air good named', 'door good new', 'lamp good named', 'lamp good new', 'lamp silent named']);
 });
 
-test('it answers for one room, and says no to a room that is not there and to a question without a word', async () => {
-  const home = inventedHome();
-  const {things} = await asks(home, `values?${WORD}&room=room-6`);
-  assert.deepEqual(things.map(({id}: any) => id), ['lamp-15', 'lamp-16']);
-  const statusOf = async (question: string) => (await home.fetcher(`/api/home/v2/${question}`, {})).status;
-  assert.deepEqual([await statusOf(`values?${WORD}&room=room-7`), await statusOf('values')], [403, 400]);
-});
-
 test('every four seconds the next lamp is switched, and the line says so. It says here at once and every 15 seconds', async ({mock}) => {
   mock.timers.enable({apis: ['Date', 'setInterval']});
   const home = inventedHome();
@@ -36,4 +28,12 @@ test('every four seconds the next lamp is switched, and the line says so. It say
   close();
   mock.timers.tick(15000);
   assert.deepEqual(heard, ['here', 'changed', 'changed', 'changed', 'here']);
+});
+
+test('it answers for one room, and says no to a room that is not there and to a question without a word', async () => {
+  const home = inventedHome();
+  const {things} = await asks(home, `values?${WORD}&room=room-6`);
+  assert.deepEqual(things.map(({id}: any) => id), ['lamp-15', 'lamp-16']);
+  const statusOf = async (question: string) => (await home.fetcher(`/api/home/v2/${question}`, {})).status;
+  assert.deepEqual([await statusOf(`values?${WORD}&room=room-7`), await statusOf('values')], [403, 400]);
 });
