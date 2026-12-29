@@ -1,6 +1,6 @@
 // Looks at the page /home in a real browser. The homes come out of inventedHome.ts, so nobody asks a real one.
 import {execFileSync} from 'node:child_process';
-import {cpSync, readFileSync, renameSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {expect, test, type Page} from '@playwright/test';
 import {inventedHome, type Room} from '../src/lib/inventedHome.ts';
 
@@ -9,14 +9,11 @@ const KITCHEN: Room[] = [['Kitchen', [21.5, 45, 612], [['Ceiling', true, 75], ['
 let headers: Record<string, string>;
 test.use({locale: 'de-DE'}); // The page has no words in this language. So it speaks English.
 
-// deployment/headers.py makes the rule for the content of a page, and refuses a style in it. It knows only the name
-// index.html, and the server of the tests does not know /home. So the page comes out of the build, with its own rule.
+// The server of the tests does not know /home. So the page comes out of the build, with the rule for its content.
 test.beforeAll(() => {
-  const copy = test.info().outputPath('page');
-  cpSync('build', copy, {recursive: true});
-  renameSync(`${copy}/home.html`, `${copy}/index.html`);
-  execFileSync('python3', ['-I', 'deployment/headers.py', 'generate', copy, `${copy}.json`]);
-  headers = {...JSON.parse(readFileSync(`${copy}.json`, 'utf8')).headers, 'content-type': 'text/html'};
+  const rule = test.info().outputPath('headers.json');
+  execFileSync('python3', ['-I', 'deployment/headers.py', 'generate', 'build', rule]);
+  headers = {...JSON.parse(readFileSync(rule, 'utf8')).headers, 'content-type': 'text/html'};
 });
 
 // Opens the page, in which time stands still. What the browser does not like stands in home.wrong.
