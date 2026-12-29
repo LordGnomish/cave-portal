@@ -273,8 +273,7 @@ def run_case(data):
     # The page leaves the trace format open: these are its states and things,
     # plus whether a question is open and whether the session is over. Times are milliseconds.
     return {
-        "n": data["n"], "place": data["place"], "kind": data["kind"],
-        "answer": data["answer"], "trace": trace,
+        "n": data["n"], "trace": trace,
         "over": client.no is not None, "asking": client.open is not None,
     }
 
