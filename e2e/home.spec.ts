@@ -20,6 +20,8 @@ async function visit(page: Page, address: string, answers = inventedHome(KITCHEN
   });
   await page.clock.pauseAt('2030-01-01');
   await page.goto(address);
+  await expect(page.getByRole('status')).toBeAttached();
+  await page.clock.runFor(1); // the line goes out one task after the questions
   return home;
 }
 
@@ -133,21 +135,30 @@ test('nobody answers at /api: there is no word from the home yet, no room and no
   await expect(page).toHaveTitle('No word from the home yet');
   await expect(page.locator('h1, .tile, .bar, .light')).toHaveCount(0);
 });
-test('signed out while a room is open: no room, no name and no value is left', async ({page}) => {
+const NO_ANSWER = () => new Promise<Response>(() => {}); // the question stays open. So a no can only come on the line
+for (const [name, title, line, answers] of [
+  ['signed out while a room is open', 'You are signed out', {status: 404}, async () => new Response(null, {status: 401})],
+  ['the line gets a 401', 'You are signed out', {status: 401}, NO_ANSWER],
+  ['the line gets a 403', 'You cannot see this', {status: 403}, NO_ANSWER],
+  ['the line is sent somewhere else', 'You are signed out', {status: 302, headers: {location: 'https://example.com/'}}, NO_ANSWER],
+  ['the line gets a page of HTML', 'You are signed out', {contentType: 'Text/HTML; charset=utf-8', body: 'Sign in'}, NO_ANSWER],
+] as const) test(`${name}: no room, no name and no value is left`, async ({page}) => {
   const home = await visit(page, '/home#room-1');
   await expect(page.getByText('75%')).toBeVisible();
-  await expect.poll(home.open).toEqual([]);
-  await page.clock.fastForward(999);
-  await page.evaluate(() => fetch('/home')); // what was asked before this has its answer
-  home.answers = async () => new Response(null, {status: 401});
-  await page.clock.fastForward(1); // the line got a 404. Now it is opened again and the values are asked for, and not before
-  await expect(page.getByRole('status')).toContainText('You are signed out');
+  let lines = 0;
+  await page.route('**/changes', (route) => { lines += 1; return route.fulfill(line); });
+  home.answers = answers;
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))); // it asks for everything anew
+  await page.clock.runFor(1);
+  await expect(page.getByRole('status')).toContainText(title);
   expect(await page.content()).not.toMatch(/Kitchen|Ceiling|Stove|Sink|Shelf|Door|lamp|%|°|--level/i);
+  await page.clock.runFor(60000);
+  expect([home.open(), lines < 2]).toEqual([[], true]);
 });
 test('the home is lost when somebody comes back to the page: everything looks old, and nothing has light', async ({page}) => {
   const home = await visit(page, '/home#room-1', inventedHome([...KITCHEN, ['Bath', [20, 50, null], []]]).fetcher);
   await expect(page.getByText('75%')).toBeVisible();
-  home.answers = () => new Promise(() => {}); // the question stays open
+  home.answers = NO_ANSWER;
   for (const [isHidden, status] of [[true, /^\s*$/], [false, /The home cannot be reached/]] as const) {
     await page.evaluate((value) => {
       Object.defineProperty(document, 'hidden', {value, configurable: true});
@@ -159,7 +170,7 @@ test('the home is lost when somebody comes back to the page: everything looks ol
   await expect(page.locator('.card:not(.unsure), .light')).toHaveCount(0);
 });
 test('the home never answers: the page says so, each question ends after ten seconds, and at most two are open', async ({page}) => {
-  const home = await visit(page, '/home', () => new Promise(() => {}));
+  const home = await visit(page, '/home', NO_ANSWER);
   await expect(page.getByRole('status')).toContainText('No word from the home yet');
   for (let turn = 0; turn < 15; turn += 1) { // for a minute, the page comes out of the memory of the browser every four seconds
     await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
@@ -178,10 +189,11 @@ for (const [name, line] of [
   const home = await visit(page, '/home');
   await expect(page.getByRole('heading')).toHaveText('2 lamps are on, no word from 1 lamp');
   await expect.poll(home.open).toEqual([]);
-  await page.waitForTimeout(100); // the browser itself would have opened it again after one millisecond
+  await page.clock.fastForward(999);
+  await page.waitForTimeout(100); // an EventSource would have opened it again by itself after one millisecond
   expect(lines).toBe(1);
   home.answers = inventedHome([]).fetcher;
-  await page.clock.fastForward(1000);
+  await page.clock.runFor(2);
   await expect(page.getByRole('heading')).toHaveText('There is no lamp here');
   expect(lines).toBe(2);
 });

@@ -184,12 +184,13 @@ test('a line that is silent for 30 seconds without an end is opened anew', async
   await home.pass(10000);
   await home.hears('here');
   await home.pass(10000);
-  home.watch.askNow(); // after this one the next question comes by itself at 50
-  await home.hears('surprise', 'constructor', 'Changed', ''); // nobody knows these words: they are nothing
+  await home.hears('surprise', 'constructor', 'Changed', ''); // nobody knows these words: the line is alive, and that is all
+  await home.pass(10000);
+  home.watch.askNow(); // after this one the next question comes by itself at 60
   await home.pass(20000);
-  assert.deepEqual([home.asked('values'), home.left()], [[0, 10, 20, 40], [3]]);
+  assert.deepEqual([home.asked('values'), home.left()], [[0, 10, 30, 50], [3]]);
   await home.pass(195000);
-  assert.deepEqual(home.asked('changes'), [0, 41, 73, 107, 145, 190, 235]); // it waits as after any other end
+  assert.deepEqual(home.asked('changes'), [0, 51, 83, 117, 155, 200, 245]); // it waits as after any other end
 });
 
 test('the line ends or breaks: it asks once, and opens it again after 1, 2, 4, 8, 15, 15 seconds', async () => {
