@@ -1,0 +1,138 @@
+/* How /home looks. The colors of the design stand only here: one for the day, one for the night (prefers-color-scheme). */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#E9EFEB, #0D1411);
+  --tile: light-dark(#FFFFFF, #19231E);
+  --ink: light-dark(#16211B, #EDF3EE);
+  --soft: light-dark(#4C5E54, #A3B5AA);
+  --lamp: light-dark(#F2A93B, #FFC56B);
+  --bar: light-dark(#B86F0C, var(--lamp));
+  --focus: light-dark(#1F5B43, #7FC7A3);
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.home {
+  max-width: 76rem;
+  margin: auto;
+  padding: 2.5rem min(1.25rem, 5vw);
+  color: var(--ink);
+  font: 600 0.875rem/1.35 ui-rounded, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+:where(.home *) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  list-style: none;
+  text-decoration: none;
+  vertical-align: top;
+  scroll-margin: 6rem;
+}
+.home > * {
+  margin-bottom: 1.25rem;
+}
+.home :is(h1, h2, strong) {
+  display: block;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.home strong {
+  font-size: 1.125rem;
+}
+.quiet {
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+/* The brighter, the warmer. What is off is not warm at all. */
+.card {
+  position: relative;
+  padding: 0.875rem;
+  border: 2px solid transparent;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--lamp) calc(min(var(--level, 0), 1) * 14% + var(--level, 0) * 0.3%), var(--tile));
+}
+.light {
+  position: absolute;
+  bottom: 0.4375rem;
+  left: 0.875rem;
+  width: calc((100% - 1.75rem) * var(--level) / 100);
+  height: 0.3125rem;
+  border-radius: 1rem;
+  background: var(--lamp);
+  forced-color-adjust: none;
+}
+
+.list, .beside {
+  display: grid;
+  gap: 0.75rem;
+}
+.beside {
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: start;
+}
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, (100% - 1.5rem) / 3)), 1fr));
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 9.875rem;
+}
+
+.bars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
+  align-items: flex-end;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+.bar {
+  width: 0.5625rem;
+  height: calc(0.5625rem + var(--level) * 0.0156rem);
+  border-radius: 1rem;
+  background: var(--bar);
+  forced-color-adjust: none;
+}
+.off {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+/* What is not sure has a dashed frame, no fill and softer ink. Nobody has to know a color to see that. */
+.unsure {
+  border: 2px dashed var(--soft);
+  background: none;
+  color: var(--soft);
+}
+.bar.unsure {
+  border-style: dotted;
+}
+
+/* On a wide screen the open room stands beside the tiles. On a small one it takes their place. */
+@media (width >= 56rem) {
+  .rooms:has(.room) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: 1.5rem;
+    align-items: start;
+  }
+}
+@media (width < 56rem) {
+  .home:has(.room) :is(header, .tiles) {
+    display: none;
+  }
+}
