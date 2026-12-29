@@ -201,14 +201,15 @@ test('the line ends or breaks: it asks once, and opens it again after 1, 2, 4, 8
   const home = await testHome({values: LAMP, names: NAMES, changes: null}); // every line ends while it is opened
   await home.pass(44000);
   assert.deepEqual(home.left(), [3]); // and it is closed all the same
+  home.watch.wasAway(); // a pause opens it at once, and does not set the waiting back
   home.answers.changes = undefined;
-  await home.pass(1000);
-  assert.deepEqual(home.asked('changes'), [0, 1, 3, 7, 15, 30, 45]);
-  assert.deepEqual(home.asked('values'), [0, 0, 1, 3, 7, 15, 30]);
-  await home.hears('here', null); // one word sets the waiting back
+  await home.pass(15000);
+  assert.deepEqual(home.asked('changes'), [0, 1, 3, 7, 15, 30, 44, 59]);
+  assert.deepEqual(home.asked('values'), [0, 0, 1, 3, 7, 15, 30, 44, 44]);
+  await home.hears('here', null); // one word does
   await home.pass(1000);
   await home.hears('here', 'here'); // and only the first one asks
-  assert.deepEqual([home.asked('values').slice(7), home.asked('changes').slice(7)], [[45, 45, 46], [46]]);
+  assert.deepEqual([home.asked('values').slice(9), home.asked('changes').slice(8)], [[59, 59, 60], [60]]);
 });
 
 test('a lamp that changes between the end of a line and the next one is right as soon as the new line has said '
@@ -355,9 +356,11 @@ test('names that are lost at the start are there one second later. Known ones st
   await home.pass(35000);
   await home.hears('changed');
   assert.deepEqual([kitchen(), home.asked('values').at(-1)], ['Kitchen', 40]); // the values do not wait for the names
+  home.watch.wasAway(); // only a good answer sets the waiting back
+  await home.pass(14000);
   home.answers.names = NAMES.replace('Kitchen', 'Bath');
-  await home.pass(10000);
-  assert.deepEqual([kitchen(), home.asked('names')], ['Bath', [0, 1, 5, 6, 8, 12, 20, 35, 50]]);
+  await home.pass(1000);
+  assert.deepEqual([kitchen(), home.asked('names')], ['Bath', [0, 1, 5, 6, 8, 12, 20, 35, 40, 55]]);
 });
 
 test('a pause while a question for the names is open: they are asked for once more after it', async () => {
