@@ -9,14 +9,8 @@
   --bar: light-dark(#B86F0C, var(--lamp));
 }
 
-body {
-  margin: 0;
-  background: var(--ground);
-}
-:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-}
+body { margin: 0; background: var(--ground); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .home {
   max-width: 76rem;
   margin: auto;
@@ -36,21 +30,10 @@ body {
   vertical-align: top;
   scroll-margin: 6rem;
 }
-.home > * {
-  margin-bottom: 1.25rem;
-}
-.home :is(h1, strong) {
-  display: block;
-  font-size: 2rem;
-  font-weight: 800;
-}
-.home strong {
-  font-size: 1.125rem;
-}
-.quiet {
-  color: var(--soft);
-  font-size: 1rem;
-}
+.home > * { margin-bottom: 1.25rem; }
+.home :is(h1, strong) { display: block; font-size: 2rem; font-weight: 800; }
+.home strong { font-size: 1.125rem; }
+.quiet { color: var(--soft); font-size: 1rem; }
 
 /* The brighter, the warmer. What is off is not warm at all. */
 .card {
@@ -69,15 +52,8 @@ body {
   forced-color-adjust: none;
 }
 
-.list, .beside {
-  display: grid;
-  gap: 0.75rem;
-}
-.beside {
-  grid-template-columns: auto auto;
-  align-items: center;
-  justify-content: start;
-}
+.list, .beside { display: grid; gap: 0.75rem; }
+.beside { grid-template-columns: auto auto; align-items: center; justify-content: start; }
 .tiles {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, (100% - 1.5rem) / 3)), 1fr));
 }
@@ -102,19 +78,11 @@ body {
   background: var(--bar);
   forced-color-adjust: none;
 }
-.off {
-  background: color-mix(in srgb, var(--ink) 35%, transparent);
-}
+.off { background: color-mix(in srgb, var(--ink) 35%, transparent); }
 
 /* What is not sure has a dashed frame, no fill and softer ink. Nobody has to know a color to see that. */
-.unsure {
-  border: 2px dashed var(--soft);
-  background: none;
-  color: var(--soft);
-}
-.bar.unsure {
-  border-width: 1px;
-}
+.unsure { border: 2px dashed var(--soft); background: none; color: var(--soft); }
+.bar.unsure { border-width: 1px; }
 
 /* On a wide screen the open room stands beside the tiles. On a small one it takes their place. */
 @media (width >= 56rem) {
@@ -126,7 +94,5 @@ body {
   }
 }
 @media (width < 56rem) {
-  .home:has(.room) :is(header, .tiles) {
-    display: none;
-  }
+  .home:has(.room) :is(header, .tiles) { display: none; }
 }
