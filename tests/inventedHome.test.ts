@@ -20,7 +20,7 @@ test('every four seconds the next lamp is switched, and the line says so. It say
   mock.timers.enable({apis: ['Date', 'setInterval']});
   const home = inventedHome();
   const lit = async () => (await asks(home, `values?${WORD}`)).things.flatMap(({id, values}: any) => values.on ? [id] : []);
-  const heard: (string | null)[] = [];
+  const heard: unknown[] = [];
   const close = home.listen('/api/home/v2/changes', (word) => heard.push(word));
   assert.deepEqual((await lit()).slice(0, 4), ['lamp-1', 'lamp-2', 'lamp-4', 'lamp-6']);
   for (let second = 0; second < 15; second += 1) mock.timers.tick(1000);

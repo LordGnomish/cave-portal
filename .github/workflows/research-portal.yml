@@ -1,13 +1,14 @@
 name: Cave portal research
 on:
   push:
-    branches: ['prototype-*']
+    branches: [main, 'prototype-*']
+  # For every pull request, also for one that stands on top of another one.
   pull_request:
-    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: portal-research-${{ github.ref }}
+  # A new commit in a pull request ends the older run. On main every commit is looked at to the end.
+  group: portal-research-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
   demo:
@@ -31,6 +32,7 @@ jobs:
           sha256sum package-lock.json
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --audit-level=high
+          npm run types
           npm test
           npm run build
           test -f build/index.html

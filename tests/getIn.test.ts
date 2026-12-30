@@ -175,8 +175,8 @@ way({
   asks: ['to-sign-in', 'sign-in'],
   askLog: [['to-sign-in', {}], ['sign-in', {ticket: TICKET, signed: SIGNED}]],
   check: (rig) => {
-    const sign = rig.events.find((event) => event.kind === 'device' && event.op === 'sign');
-    assert.deepEqual(sign?.options, OPTIONS, rig.word);
+    const signs = rig.events.flatMap((event) => event.kind === 'device' && event.op === 'sign' ? [event.options] : []);
+    assert.deepEqual(signs, [OPTIONS], rig.word);
   },
 });
 way({
