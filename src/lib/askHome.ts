@@ -73,7 +73,7 @@ async function readAnswer(address: string, fetcher: Tools['fetcher'], signal: Ab
 export const headOf = (response: Response): Answer => response.type === 'opaqueredirect' ? {problem: 'redirect'}
   : {status: response.status, type: response.headers.get('content-type') ?? ''};
 
-async function readBody(response: Response, signal: AbortSignal): Promise<Uint8Array> {
+export async function readBody(response: Response, signal: AbortSignal): Promise<Uint8Array> {
   const bytes = new Uint8Array(MOST_BYTES + 1); // one byte too many is enough for strictJson to refuse the body
   let size = 0;
   const reader = response.body?.getReader();

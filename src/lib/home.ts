@@ -126,7 +126,7 @@ type Rule = (value: any) => boolean;
 const text = (pattern: RegExp): Rule => (value) => typeof value === 'string' && pattern.test(value);
 const number = (least: number, most: number): Rule => (one) => typeof one === 'number' && one >= least && one <= most;
 const whole = (least: number, most: number): Rule => (value) => Number.isInteger(value) && number(least, most)(value);
-const isObject: Rule = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isObject: Rule = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 export const isId = text(/^[a-z0-9][a-z0-9._-]{0,63}$/);
 const isWord = text(/^[a-z]{1,32}$/);
 const isField = text(/^[a-z][a-z0-9_]{0,31}$/);
@@ -182,7 +182,7 @@ function isPlain(values: any): boolean {
     && Object.entries(values).every(([name, value]) => isField(name) && isSingle(value));
 }
 
-function isName(value: any): boolean {
+export function isName(value: any): boolean {
   return typeof value === 'string' && value !== '' && value === value.trim()
     && !hasUnseen(value) && signsIn(value) <= 60;
 }
@@ -192,6 +192,6 @@ function isList(list: any, most: number, rule: Rule): boolean {
     && new Set(list.map(({id}) => id)).size === list.length;
 }
 
-function hasOnly(value: any, ...names: string[]): boolean {
+export function hasOnly(value: any, ...names: string[]): boolean {
   return isObject(value) && Object.keys(value).length === names.length && names.every((name) => Object.hasOwn(value, name));
 }
