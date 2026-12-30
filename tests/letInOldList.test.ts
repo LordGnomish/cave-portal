@@ -107,6 +107,14 @@ way({word: 'the age of a list counts from the question and not from the answer',
   pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
     ppl(M0, bobAlone(), null, false, false, 'stopped')],
   asks: ['me', 'people', 'people']});
+for (const [took, goes] of [[5000, true], [5001, false]] as const) {
+  way({word: `a new list whose answer took ${took} ms: the wish ${goes ? 'goes' : 'is not asked'}`,
+    drive: [feed(meS(M0)), feed(peopleS(P_QUIET())), adv(5001), press(takeKeyW('bob01', 'key2')), adv(took),
+      feed(peopleS(P_QUIET())), ...(goes ? [feed(doneS('take-key')), feed(peopleS(bobAlone()))] : [])],
+    pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
+      goes ? ppl(M0, bobAlone(), null, false, false, null) : ppl(M0, P_QUIET(), null, false, false, 'lost')],
+    asks: ['me', 'people', 'people', ...(goes ? ['take-key', 'people'] : [])]});
+}
 way({word: 'the age of a list that was asked for by hand counts from the question too',
   drive: [feed(meS(M0)), feed(peopleS(P_QUIET())), press(goOn), adv(3000), feed(peopleS(P_QUIET())), adv(3000),
     press(takeKeyW('bob01', 'key2')), feed(peopleS(bobAlone()))],

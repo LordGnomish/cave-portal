@@ -133,6 +133,8 @@ export function letIn(
       // The house says first who is there now, and the wish has to fit to that.
       const people = await reads(page);
       if (people === null) return;
+      // An answer that was long on its way is as old as its question.
+      if (!isYoung(listAt, LIST_MS)) return ends(people, 'lost');
       if (!counts(wish, people)) return ends(people, 'stopped');
       page = people;
     }
