@@ -34,7 +34,8 @@ def reviewed_info(a):
     row=instances[0]
     require(isinstance(row,dict) and local_root(row.get("uri")) and row.get("method")=="GET" and row.get("attack")=="" and row.get("param")=="","unexpected informational alert target or context")
     e=row.get("evidence")
-    require(isinstance(e,str) and e.startswith("<script>") and e.endswith("</script>") and all(x in e for x in ("__sveltekit_","document.currentScript.parentElement",'import("./_app/immutable/entry/','kit.start(')),"unexpected informational evidence; review scanner rule")
+    # No page has a script inside of itself any more, so the only one that may stand there is the way to its first file.
+    require(isinstance(e,str) and re.fullmatch(r'<script src="/_app/immutable/first/[0-9a-f]{16}\.js"></script>',e),"unexpected informational evidence; review scanner rule")
 def inspect_alerts(report,console,exit_code,headers):
     require(isinstance(report,dict) and report.get("@programName")=="ZAP" and report.get("@version")=="2.17.1","unexpected scanner/report version")
     sites=report.get("site")

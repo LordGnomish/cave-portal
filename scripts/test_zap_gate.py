@@ -2,7 +2,7 @@ import copy, unittest
 import zap_gate as g
 
 def report(alert=True):
- return {'@programName':'ZAP','@version':'2.17.1','site':[{'@name':g.ORIGIN,'@host':'127.0.0.1','@port':'4173','@ssl':'false','alerts':[{'pluginid':'10109','alertRef':'10109','name':g.NAME,'alert':g.NAME,'riskcode':'0','riskdesc':'Informational (Medium)','confidence':'2','cweid':'-1','wascid':'-1','count':'1','instances':[{'uri':g.ORIGIN+'/','method':'GET','attack':'','param':'','evidence':'<script>__sveltekit_x = {}; document.currentScript.parentElement; import("./_app/immutable/entry/start.js"); kit.start(app);</script>'}]}] if alert else []}],'insights':[]}
+ return {'@programName':'ZAP','@version':'2.17.1','site':[{'@name':g.ORIGIN,'@host':'127.0.0.1','@port':'4173','@ssl':'false','alerts':[{'pluginid':'10109','alertRef':'10109','name':g.NAME,'alert':g.NAME,'riskcode':'0','riskdesc':'Informational (Medium)','confidence':'2','cweid':'-1','wascid':'-1','count':'1','instances':[{'uri':g.ORIGIN+'/','method':'GET','attack':'','param':'','evidence':'<script src="/_app/immutable/first/80c3c433fb86657e.js"></script>'}]}] if alert else []}],'insights':[]}
 def console(alert=True):
  ids=g.EXPECTED_RULES-{g.ID} if alert else g.EXPECTED_RULES
  lines=''.join(f'PASS: Fixture rule [{rule}]\n' for rule in sorted(ids))
@@ -27,7 +27,8 @@ class Alerts(unittest.TestCase):
    d=report();d['site'][0]['alerts'][0][k]=v
    with self.subTest(k=k),self.assertRaises(ValueError):g.inspect_alerts(d,console(),2,HEADERS)
  def test_external_or_unexpected_evidence_rejected(self):
-  for k,v in [('uri','http://example.invalid/'),('uri',g.ORIGIN+'/different'),('method','POST'),('evidence','<script>different</script>'),('attack','x')]:
+  for k,v in [('uri','http://example.invalid/'),('uri',g.ORIGIN+'/different'),('method','POST'),('evidence','<script>different</script>'),('evidence','<script src="/_app/immutable/entry/start.js"></script>'),
+             ('evidence','<script src="/_app/immutable/first/80c3c433fb86657e.js">x</script>'),('attack','x')]:
    d=report();d['site'][0]['alerts'][0]['instances'][0][k]=v
    with self.subTest(k=k),self.assertRaises(ValueError):g.inspect_alerts(d,console(),2,HEADERS)
  def test_extra_alert_or_site_rejected(self):
