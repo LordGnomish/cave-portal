@@ -96,10 +96,11 @@ way({word: 'the clock: a yes that is 240000 ms old, counted before the question 
   asks: ['me', 'to-yes', 'yes', 'people', 'take-key', 'people']});
 way({word: 'the clock: a yes that is 240001 ms old gets a new one before the wish',
   drive: [feed(meS(M241)), press(goOn), ...yesFlow, feed(peopleS(P_QUIET())), adv(240001),
-    press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(doneS('take-key')), feed(peopleS(P_QUIET()))],
+    press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(peopleS(P_QUIET())), feed(doneS('take-key')),
+    feed(peopleS(P_QUIET()))],
   pages: [busy, lockP(M241, false, null), lockP(M241, true, null), ppl(M241, P_QUIET(), null, false, false, null),
     ppl(M241, P_QUIET(), null, false, true, null), ppl(M241, P_QUIET(), null, false, false, null)],
-  asks: ['me', 'to-yes', 'yes', 'people', 'to-yes', 'yes', 'take-key', 'people'],
+  asks: ['me', 'to-yes', 'yes', 'people', 'to-yes', 'yes', 'people', 'take-key', 'people'],
   check: (rig) => {
     assert.equal(rig.signals.length, 2, rig.word);
     assert.ok(rig.signals[0] === rig.signals[1], `${rig.word}: the device gets the same signal each time`);
@@ -107,10 +108,10 @@ way({word: 'the clock: a yes that is 240001 ms old gets a new one before the wis
 way({word: 'the clock: the moment of a yes is the moment before the question yes, not the answer',
   drive: [feed(meS(M241)), press(goOn), feed(toYesS), feed(signOk), adv(1), feed(yesS),
     feed(peopleS(P_QUIET())), adv(240000), press(takeKeyW('bob01', 'key2')), ...yesFlow,
-    feed(doneS('take-key')), feed(peopleS(P_QUIET()))],
+    feed(peopleS(P_QUIET())), feed(doneS('take-key')), feed(peopleS(P_QUIET()))],
   pages: [busy, lockP(M241, false, null), lockP(M241, true, null), ppl(M241, P_QUIET(), null, false, false, null),
     ppl(M241, P_QUIET(), null, false, true, null), ppl(M241, P_QUIET(), null, false, false, null)],
-  asks: ['me', 'to-yes', 'yes', 'people', 'to-yes', 'yes', 'take-key', 'people']});
+  asks: ['me', 'to-yes', 'yes', 'people', 'to-yes', 'yes', 'people', 'take-key', 'people']});
 
 // 5. The five wishes with a good answer.
 way({word: 'invite with a good answer: a new yes even when the last one is young, then the link stands',
@@ -220,12 +221,12 @@ way({word: 'take-key answers 400 and the people after it answers 403: stale refu
 // 7. After a 403 the next wish begins with a new yes although the last one was young.
 way({word: 'after a 403 the next wish begins with a new yes although the last one was young, nothing by itself',
   drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), press(takeKeyW('bob01', 'key2')), feed(pauseS),
-    feed(askS('take-key', no(403))), press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(doneS('take-key')),
-    feed(peopleS([ownerP(), bobK()]))],
+    feed(askS('take-key', no(403))), press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(peopleS(P_BOBW())),
+    feed(doneS('take-key')), feed(peopleS([ownerP(), bobK()]))],
   pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), ppl(M0, P_BOBW(), null, false, true, null),
     ppl(M0, P_BOBW(), null, true, false, 'refused'), ppl(M0, P_BOBW(), null, true, true, null),
     ppl(M0, [ownerP(), bobK()], null, false, false, null)],
-  asks: ['me', 'people', 'take-key', 'to-yes', 'yes', 'take-key', 'people'],
+  asks: ['me', 'people', 'take-key', 'to-yes', 'yes', 'people', 'take-key', 'people'],
   pauses: 1,
   check: (rig) => assert.equal(rig.signals.length, 1, rig.word)});
 

@@ -40,8 +40,9 @@ way({word: 'the next good invite brings the next link',
 way({word: 'the link stands at 299999 ms after the invite question and goes at 300000',
   drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), press(inviteW(null, 'Carol')), feed(pauseS), ...yesFlow,
     feed(inviteS('carol1', LINK)), feed(peopleS([...P_BOBW(), carolP()])), adv(240001), feed(pauseS),
-    press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(doneS('take-key')), feed(peopleS([...P_BOBW(), carolP()])),
-    adv(59998), feed(pauseS), feed(peopleS([ownerP(), bobW(DIGITS, true), carolP()])), adv(1), feed(pauseS),
+    press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(peopleS([...P_BOBW(), carolP()])), feed(doneS('take-key')),
+    feed(peopleS([...P_BOBW(), carolP()])), adv(59998), feed(pauseS),
+    feed(peopleS([ownerP(), bobW(DIGITS, true), carolP()])), adv(1), feed(pauseS),
     feed(peopleS([ownerP(), bobW(DIGITS, true), carolP()]))],
   pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), ppl(M0, P_BOBW(), null, false, true, null),
     ppl(M0, [...P_BOBW(), carolP()], {person: 'carol1', link: LINK}, false, false, null),
@@ -50,19 +51,21 @@ way({word: 'the link stands at 299999 ms after the invite question and goes at 3
     ppl(M0, [...P_BOBW(), carolP()], {person: 'carol1', link: LINK}, false, false, null),
     ppl(M0, [ownerP(), bobW(DIGITS, true), carolP()], {person: 'carol1', link: LINK}, false, false, null),
     ppl(M0, [ownerP(), bobW(DIGITS, true), carolP()], null, false, false, null)],
-  asks: ['me', 'people', 'to-yes', 'yes', 'invite', 'people', 'to-yes', 'yes', 'take-key', 'people', 'people',
-    'people']});
+  asks: ['me', 'people', 'to-yes', 'yes', 'invite', 'people', 'to-yes', 'yes', 'people', 'take-key', 'people',
+    'people', 'people']});
 
 // 11. Looking again.
-way({word: 'looking again: every 2000 ms while somebody has waits; 400 and lost change nothing; 401 is out',
+way({word: 'looking again: every 2000 ms while somebody has waits; 400 and lost are said at once; 401 is out',
   drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), feed(pauseS), feed(peopleS([ownerP(), bobW(DIGITS, true)])),
     feed(pauseS), feed(askS('people', no(400))), feed(pauseS), feed(askS('people', LOST)), feed(pauseS),
     feed(askS('people', no(401)))],
   pages: [busy, ppl(M0, P_BOBW(), null, false, false, null),
-    ppl(M0, [ownerP(), bobW(DIGITS, true)], null, false, false, null), out],
+    ppl(M0, [ownerP(), bobW(DIGITS, true)], null, false, false, null),
+    ppl(M0, [ownerP(), bobW(DIGITS, true)], null, false, false, 'lost'), out],
   asks: ['me', 'people', 'people', 'people', 'people', 'people'],
   check: (rig) => assert.deepStrictEqual(rig.events.map((e) => e.kind),
-    ['page', 'ask', 'ask', 'page', 'pause', 'ask', 'page', 'pause', 'ask', 'pause', 'ask', 'pause', 'ask', 'page'],
+    ['page', 'ask', 'ask', 'page', 'pause', 'ask', 'page', 'pause', 'ask', 'page', 'pause', 'ask', 'pause', 'ask',
+      'page'],
     rig.word)});
 way({word: 'looking again: a good answer that would show the same page again is not shown twice in a row',
   drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), feed(pauseS), feed(peopleS(P_BOBW())), feed(pauseS),
@@ -175,10 +178,10 @@ way({word: 'an ask that rejects on a wish question is lost, and people is asked 
   pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
     ppl(M0, P_QUIET(), null, false, false, 'lost')],
   asks: ['me', 'people', 'take-key', 'people']});
-way({word: 'an ask that rejects in the looking again changes nothing and the pauses go on',
+way({word: 'an ask that rejects in the looking again is lost, and the pauses go on',
   drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), feed(pauseS), feed(errS('people', new Error('down'))),
     feed(pauseS), feed(askS('people', no(401)))],
-  pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), out],
+  pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), ppl(M0, P_BOBW(), null, false, false, 'lost'), out],
   asks: ['me', 'people', 'people', 'people']});
 
 playAll();

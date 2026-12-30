@@ -64,7 +64,11 @@ export function letIn(
     throw new Error('nobody is signed in here');
   }
 
-  const isFresh = () => tools.now() - yesAt <= FRESH_MS;
+  // A clock that went back does not make an old yes new again.
+  function isFresh(): boolean {
+    const age = tools.now() - yesAt;
+    return age >= 0 && age <= FRESH_MS;
+  }
 
   // Gets a yes of the owner. What comes back is the trouble with it.
   async function getYes(): Promise<Trouble | null> {
@@ -116,10 +120,18 @@ export function letIn(
       const said = await ask('sign-out', {});
       return said.is === 'good' ? show({page: 'out'}) : ends(page, 'lost');
     }
+    const isOld = !isFresh();
     // Whoever lets somebody in has to be there himself.
-    const trouble = wish.do === 'invite' || !isFresh() ? await getYes() : null;
+    const trouble = wish.do === 'invite' || isOld ? await getYes() : null;
     if (trouble !== null) return ends(page, trouble);
     if (wish.do === 'go-on' || page.page !== 'people') return asksPeople(page, null);
+    if (isOld) {
+      // Nobody knows how old this list is. So the house says first who is there now, and the wish has to fit to that.
+      const people = await reads(page);
+      if (people === null) return;
+      if (!counts(wish, people)) return ends(people, 'stopped');
+      page = people;
+    }
     const {do: name, ...body} = wish;
     const askedAt = tools.now();
     const said = await ask(name, body);
@@ -131,12 +143,20 @@ export function letIn(
     return asksPeople({...page, link}, null);
   }
 
+  // The people as the house sees them now. Null when the house has not said it, and then the page says so already.
+  async function reads(page: Known): Promise<People | null> {
+    const said = await ask('people', {});
+    if (said.is === 'good') {
+      return withPeople(page.me, said.value.people, page.page === 'people' ? page.link : null);
+    }
+    if (isNo(said, 403)) refuse(page); else ends(page, 'lost');
+    return null;
+  }
+
   // `trouble` is what the question before has left behind.
   async function asksPeople(page: Known, trouble: Trouble | null): Promise<void> {
-    const said = await ask('people', {});
-    if (isNo(said, 403)) return refuse(page);
-    if (said.is !== 'good') return ends(page, 'lost');
-    ends(withPeople(page.me, said.value.people, page.page === 'people' ? page.link : null), trouble);
+    const people = await reads(page);
+    if (people !== null) ends(people, trouble);
   }
 
   // The house has said no to the owner, so he needs a new yes before the next question.
@@ -162,9 +182,10 @@ export function letIn(
       if (!isFresh()) return show({...seen, stale: true});
       const said = await tools.ask('people', {}).catch(() => null);
       if (mine !== looking) return;
-      if (said?.is === 'good') show(withPeople(seen.me, said.value.people, seen.link));
       if (said?.is === 'no' && said.status === 401) return show({page: 'out'});
       if (said?.is === 'no' && said.status === 403) return refuse(seen);
+      // Without a good answer the page says at once that it may be old, and goes on asking.
+      show(said?.is === 'good' ? withPeople(seen.me, said.value.people, seen.link) : {...seen, trouble: 'lost'});
     }
   }
 
