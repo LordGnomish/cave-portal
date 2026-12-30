@@ -5,7 +5,7 @@
   "scripts": {
     "types": "tsc -p tests",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "build": "vite build",
+    "build": "vite build && python3 -I deployment/no_inline.py build",
     "dev": "vite dev",
     "test:e2e": "playwright test"
   },

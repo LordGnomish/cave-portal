@@ -152,10 +152,10 @@ jobs:
           npm run build
           test -s build/index.html
           evidence="$RUNNER_TEMP/cave-evidence"
-          python3 -I deployment/headers.py generate build "$evidence/headers.json" --caddy "$evidence/Caddyfile" --caddy-proxy "$evidence/Caddyfile.proxy"
+          python3 -I deployment/headers.py generate build "$evidence/headers.json"
           tar -czf "$evidence/portal-fixture.tar.gz" -C build .
           cd "$evidence"
-          sha256sum portal-fixture.tar.gz source-lock.cdx.json headers.json Caddyfile Caddyfile.proxy > artifact.sha256
+          sha256sum portal-fixture.tar.gz source-lock.cdx.json headers.json > artifact.sha256
       - name: Validate built-asset CSP and actual browser hydration (not DAST)
         shell: bash
         run: |
@@ -212,6 +212,7 @@ jobs:
             -v "$RUNNER_TEMP/portal-input/portal-fixture.tar.gz:/input/portal.tar.gz:ro" \
             -v "$RUNNER_TEMP/portal-input/headers.json:/input/headers.json:ro" \
             -v "$GITHUB_WORKSPACE/deployment/headers.py:/input/headers.py:ro" \
+            -v "$GITHUB_WORKSPACE/contracts/panel-1.json:/contracts/panel-1.json:ro" \
             -v "$RUNNER_TEMP/zap-report:/zap/wrk:rw" --entrypoint bash "$image" -c '
               set -euo pipefail
               mkdir /tmp/cave-fixture
