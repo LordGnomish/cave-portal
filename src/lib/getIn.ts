@@ -129,8 +129,10 @@ export function getIn(
     for (let count = 0; count < MOST_QUESTIONS; count += 1) {
       await tools.wait(PAUSE_MS);
       const said = await ask('wait', {link});
-      if (said.is === 'good' && said.value.accepted) return show({page: 'accepted'});
       if (said.is === 'no' && said.status === 403) break;
+      if (said.is !== 'good') continue;
+      if (said.value.digits !== digits) break; // the house speaks of another key than the page
+      if (said.value.accepted) return show({page: 'accepted'});
     }
     no('dead-link');
   }

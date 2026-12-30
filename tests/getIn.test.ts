@@ -52,6 +52,7 @@ const signOk: Step = {kind: 'device', op: 'sign', value: SIGNED};
 const makeOk: Step = {kind: 'device', op: 'make', value: MADE};
 const pause: Step = {kind: 'pause', ms: 2000};
 const waitTrue: Step = {kind: 'ask', name: 'wait', answer: good({digits: null, accepted: true})};
+const compared: Step = {kind: 'ask', name: 'wait', answer: good({digits: DIGITS, accepted: true})};
 const waitFalse: Step = {kind: 'ask', name: 'wait', answer: good({digits: DIGITS, accepted: false})};
 const press: Move = {press: null};
 
@@ -200,7 +201,7 @@ way({
 way({
   word: 'a new device with digits: busy, ready, busy, compare, accepted, busy, in',
   link: LINK,
-  drive: [...withLink, ticket('to-bring'), makeOk, bringDigits, pause, waitTrue, press, ...signs],
+  drive: [...withLink, ticket('to-bring'), makeOk, bringDigits, pause, compared, press, ...signs],
   pages: [busy, ready(NAME), busy, compare(DIGITS), accepted, busy, inPage],
   asks: ['look', 'to-bring', 'bring', 'wait', 'to-sign-in', 'sign-in'],
   askLog: [
@@ -348,7 +349,7 @@ for (const [kind, answer] of [['403', no(403)], ['401', no(401)]] as const) {
 way({
   word: 'compare: accepted after three questions, a lost one in between',
   link: LINK,
-  drive: [...toCompare, pause, askBad('wait', LOST), pause, waitFalse, pause, waitTrue],
+  drive: [...toCompare, pause, askBad('wait', LOST), pause, waitFalse, pause, compared],
   pages: [...toComparePages, accepted],
   asks: ['look', 'to-bring', 'bring', 'wait', 'wait', 'wait'],
   check: (rig) => assert.deepEqual(
@@ -363,19 +364,21 @@ for (const [kind, answer] of Object.entries(BAD)) {
       : `compare: ${kind} to wait changes nothing, and the next question comes after the next pause`,
     link: LINK,
     drive: dead ? [...toCompare, pause, askBad('wait', answer)] : [...toCompare, pause, askBad('wait', answer), pause,
-      waitTrue],
+      compared],
     pages: dead ? [...toComparePages, noPage('dead-link', false)] : [...toComparePages, accepted],
     asks: dead ? ['look', 'to-bring', 'bring', 'wait'] : ['look', 'to-bring', 'bring', 'wait', 'wait'],
   });
 }
-way({
-  word: 'compare: accepted false with null digits changes nothing',
-  link: LINK,
-  drive: [...toCompare, pause, {kind: 'ask', name: 'wait', answer: good({digits: null, accepted: false})}, pause,
-    waitTrue],
-  pages: [...toComparePages, accepted],
-  asks: ['look', 'to-bring', 'bring', 'wait', 'wait'],
-});
+for (const [kind, digits, accepted] of [['no digits', null, false], ['other digits', '654321', false],
+  ['a yes to other digits', '654321', true]] as const) {
+  way({
+    word: `compare: ${kind} from the house end it, because it speaks of another key`,
+    link: LINK,
+    drive: [...toCompare, pause, {kind: 'ask', name: 'wait', answer: good({digits, accepted})}],
+    pages: [...toComparePages, noPage('dead-link', false)],
+    asks: ['look', 'to-bring', 'bring', 'wait'],
+  });
+}
 way({
   word: 'compare: seventy questions without a yes make dead-link',
   link: LINK,
@@ -496,7 +499,7 @@ way({
 way({
   word: 'a press on compare is nothing',
   link: LINK,
-  drive: [...toCompare, press, pause, waitTrue],
+  drive: [...toCompare, press, pause, compared],
   pages: [...toComparePages, accepted],
   asks: ['look', 'to-bring', 'bring', 'wait'],
 });
@@ -540,7 +543,7 @@ way({
 way({
   word: 'stop in the pause of compare: no wait is asked any more and the signal is aborted',
   link: LINK,
-  drive: [...toCompare, {kind: 'pause', ms: 2000, never: true}, {stop: true}, pause, waitTrue],
+  drive: [...toCompare, {kind: 'pause', ms: 2000, never: true}, {stop: true}, pause, compared],
   pages: [...toComparePages],
   asks: ['look', 'to-bring', 'bring'],
   check: (rig) => assert.equal(rig.signals[0].aborted, true, `${rig.word}: the signal is aborted`),
@@ -548,7 +551,7 @@ way({
 way({
   word: 'stop after a wait in compare was answered: no pause and no question come any more',
   link: LINK,
-  drive: [...toCompare, pause, waitFalse, {stop: true}, pause, waitTrue],
+  drive: [...toCompare, pause, waitFalse, {stop: true}, pause, compared],
   pages: [...toComparePages],
   asks: ['look', 'to-bring', 'bring', 'wait'],
 });
