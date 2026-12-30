@@ -1,5 +1,5 @@
-// Asks the house one of the sixteen questions of its door: signing in, bringing a new device, and what the owner does with
-// people and keys. What comes back has exactly the form of the contract cave-door-1, or it is a no, or it is lost.
+// Asks the house one of the sixteen questions of its door: signing in, bringing a new device, and what the owner does
+// with people and keys. What comes back has exactly the form of the contract cave-door-1, or it is a no, or it is lost.
 // Nothing is shown and nothing is kept here, and it never throws.
 import {readBody} from './askHome.ts';
 import {hasOnly, isId, isName, isObject} from './home.ts';
@@ -70,12 +70,11 @@ async function readAnswer<N extends keyof DoorAnswers>(
     redirect: 'manual',
     signal,
   });
-  if (response.type === 'opaqueredirect') return {is: 'lost'};
   const {status} = response;
   if (isNo(status)) return {is: 'no', status};
   if (status !== 200 || !isJson(response)) return {is: 'lost'};
   const read = strictJson(await readBody(response, signal));
-  if (!read.ok || !hasForm(name, read.value)) return {is: 'lost'};
+  if (!read.ok || !FORMS[name](read.value)) return {is: 'lost'};
   return {is: 'good', value: read.value as DoorAnswers[N]};
 }
 
@@ -127,7 +126,7 @@ function isKey(value: any): boolean {
 
 function isSession(value: any): boolean {
   return hasOnly(value, 'session', 'key', 'began', 'used', 'here')
-    && isSessionText(value.session) && isKeyText(value.key) && isTime(value.began) && isTime(value.used)
+    && isSessionText(value.session) && isTime(value.began) && isTime(value.used)
     && isFlag(value.here) && value.began >= value.used;
 }
 
@@ -135,7 +134,8 @@ function isPerson(value: any): boolean {
   return hasOnly(value, 'person', 'name', 'owner', 'waits', 'keys', 'sessions')
     && isId(value.person) && isName(value.name) && isFlag(value.owner)
     && (value.waits === null || isWaits(value.waits))
-    && isList(value.keys, 8, isKey) && isList(value.sessions, 16, isSession);
+    && isList(value.keys, 8, isKey) && isList(value.sessions, 16, isSession)
+    && value.sessions.every((session: DoorSession) => value.keys.some(({key}: DoorKey) => key === session.key));
 }
 
 function isInvite(value: any): boolean {
@@ -171,7 +171,3 @@ const FORMS: Record<keyof DoorAnswers, Rule> = {
   'take-key': isDone,
   end: isDone,
 };
-
-function hasForm(name: keyof DoorAnswers, value: unknown): boolean {
-  return Object.hasOwn(FORMS, name) && FORMS[name](value);
-}
