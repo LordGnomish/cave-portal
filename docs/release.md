@@ -27,11 +27,9 @@ package list. Take the files from the release `build-<commit>` and check:
 
     gh attestation verify panel.tar.gz \
       --repo LordGnomish/cave-portal \
-      --workflow release \
-      --ref refs/heads/main \
-      --sha d7b009ba212ee48601ae6b80984134021c8bbdd1
-
-(`--sha` is the commit you look at.)
+      --signer-workflow LordGnomish/cave-portal/.github/workflows/release.yml \
+      --source-ref refs/heads/main \
+      --source-digest THE_COMMIT
 
 ## Nothing gets into the home by this
 
