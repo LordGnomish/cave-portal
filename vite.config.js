@@ -7,7 +7,7 @@ export default defineConfig({
     sveltekit({
       adapter: adapter(),
       paths: { relative: false },
-      version: { pollInterval: 0 },
+      version: { name: process.env.PANEL_VERSION || 'development', pollInterval: 0 },
       preprocess: announcerCspPreprocessor
     })
   ]
