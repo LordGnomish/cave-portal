@@ -4,8 +4,8 @@ import type {Said} from '../src/lib/askDoor.ts';
 import type {Wish} from '../src/lib/letIn.ts';
 import {
   acceptW, adv, askS, bobK, bobW, busy, danP, DIGITS, doneS, endW, feed, goOn, inviteS, inviteW, LINK, lockP, LOST,
-  M0, M241, meS, no, out, ownerP, P_BOBW, P_CAROL, P_QUIET, pauseS, peopleS, playAll, ppl, press, refuseW, SESS2, SIGNED,
-  takeKeyW, TICKET, way, yesFlow,
+  M0, M241, meS, no, out, ownerP, P_ALL, P_BOBW, P_CAROL, P_QUIET, pauseS, peopleS, playAll, ppl, press, refuseW,
+  SESS2, SIGNED, signOk, takeKeyW, TICKET, toYesS, way, yesFlow, yesS,
 } from './letInStage.ts';
 
 const OLD = 240001;
@@ -67,13 +67,74 @@ way({word: 'an old list: the people after the new yes answer 403: a new yes is n
     ppl(M0, P_QUIET(), null, true, false, 'refused')],
   asks: ['me', 'people', 'to-yes', 'yes', 'people']});
 
-way({word: 'an invite with a young yes asks for the device, but not for the list once more',
+way({word: 'an invite with a young yes and a young list asks for the device, but not for the list once more',
   drive: [feed(meS(M0)), feed(peopleS(P_QUIET())), press(inviteW(null, 'Carol')), ...yesFlow,
     feed(inviteS('carol1', LINK)), feed(askS('people', no(401)))],
   pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null), out],
   asks: ['me', 'people', 'to-yes', 'yes', 'invite', 'people']});
 
+// A young yes says nothing about the list.
+way({word: 'a list of 5000 ms is young enough: the wish goes without another look',
+  drive: [feed(meS(M0)), feed(peopleS(P_QUIET())), adv(5000), press(takeKeyW('bob01', 'key2')), feed(doneS('take-key')),
+    feed(peopleS(bobAlone()))],
+  pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
+    ppl(M0, bobAlone(), null, false, false, null)],
+  asks: ['me', 'people', 'take-key', 'people']});
+way({word: 'a list of 5001 ms is looked at again first, without a new yes, and the key is gone',
+  drive: [feed(meS(M0)), feed(peopleS(P_QUIET())), adv(5001), press(takeKeyW('bob01', 'key2')),
+    feed(peopleS(bobAlone()))],
+  pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
+    ppl(M0, bobAlone(), null, false, false, 'stopped')],
+  asks: ['me', 'people', 'people']});
+way({word: 'after a look without an answer the next wish looks again first, and the digits are others now',
+  drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), feed(pauseS), feed(askS('people', LOST)),
+    press(acceptW('bob01', DIGITS)), feed(pauseS), feed(peopleS([ownerP(), bobW('654321', false)]))],
+  pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), ppl(M0, P_BOBW(), null, false, false, 'lost'),
+    ppl(M0, P_BOBW(), null, false, true, null),
+    ppl(M0, [ownerP(), bobW('654321', false)], null, false, false, 'stopped')],
+  asks: ['me', 'people', 'people', 'people']});
+way({word: 'after a wish whose list got lost the next wish looks again first, and goes when it still fits',
+  drive: [feed(meS(M0)), feed(peopleS(P_ALL())), press(refuseW('bob01')), feed(pauseS), feed(doneS('refuse')),
+    feed(askS('people', LOST)), press(takeKeyW('bob01', 'key2')), feed(pauseS), feed(peopleS(P_ALL())),
+    feed(doneS('take-key')), feed(peopleS([ownerP()]))],
+  pages: [busy, ppl(M0, P_ALL(), null, false, false, null), ppl(M0, P_ALL(), null, false, true, null),
+    ppl(M0, P_ALL(), null, false, false, 'lost'), ppl(M0, P_ALL(), null, false, true, null),
+    ppl(M0, [ownerP()], null, false, false, null)],
+  asks: ['me', 'people', 'refuse', 'people', 'people', 'take-key', 'people']});
+way({word: 'the age of a list counts from the question and not from the answer',
+  drive: [feed(meS(M0)), adv(1), feed(peopleS(P_QUIET())), adv(5000), press(takeKeyW('bob01', 'key2')),
+    feed(peopleS(bobAlone()))],
+  pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
+    ppl(M0, bobAlone(), null, false, false, 'stopped')],
+  asks: ['me', 'people', 'people']});
+way({word: 'the age of a list that was asked for by hand counts from the question too',
+  drive: [feed(meS(M0)), feed(peopleS(P_QUIET())), press(goOn), adv(3000), feed(peopleS(P_QUIET())), adv(3000),
+    press(takeKeyW('bob01', 'key2')), feed(peopleS(bobAlone()))],
+  pages: [busy, ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
+    ppl(M0, P_QUIET(), null, false, false, null), ppl(M0, P_QUIET(), null, false, true, null),
+    ppl(M0, bobAlone(), null, false, false, 'stopped')],
+  asks: ['me', 'people', 'people', 'people']});
+way({word: 'the age of a list that came with a look counts from the question too',
+  drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), feed(pauseS), adv(3000), feed(peopleS(P_BOBW())), adv(3000),
+    press(acceptW('bob01', DIGITS)), feed(pauseS), feed(peopleS(P_QUIET()))],
+  pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), ppl(M0, P_BOBW(), null, false, true, null),
+    ppl(M0, P_QUIET(), null, false, false, 'stopped')],
+  asks: ['me', 'people', 'people', 'people']});
+way({word: 'a look that has got an answer makes the list young again',
+  drive: [feed(meS(M0)), feed(peopleS(P_BOBW())), adv(4000), feed(pauseS), feed(peopleS(P_BOBW())), adv(4000),
+    press(acceptW('bob01', DIGITS)), feed(pauseS), feed(doneS('accept')),
+    feed(peopleS([ownerP(), bobW(DIGITS, true)]))],
+  pages: [busy, ppl(M0, P_BOBW(), null, false, false, null), ppl(M0, P_BOBW(), null, false, true, null),
+    ppl(M0, [ownerP(), bobW(DIGITS, true)], null, false, false, null)],
+  asks: ['me', 'people', 'people', 'accept', 'people']});
+
 // The clock.
+way({word: 'an invite whose yes took ten seconds looks again first',
+  drive: [feed(meS(M0)), feed(peopleS([ownerP(), danP()])), press(inviteW('dan01', 'Dan')), feed(toYesS), adv(10000),
+    feed(signOk), feed(yesS), feed(peopleS([ownerP()]))],
+  pages: [busy, ppl(M0, [ownerP(), danP()], null, false, false, null),
+    ppl(M0, [ownerP(), danP()], null, false, true, null), ppl(M0, [ownerP()], null, false, false, 'stopped')],
+  asks: ['me', 'people', 'to-yes', 'yes', 'people']});
 way({word: 'a clock that went back by a minute: the yes does not count, and the list is asked anew',
   drive: [feed(meS(M241)), press(goOn), ...yesFlow, feed(peopleS(P_QUIET())), adv(-60000),
     press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(peopleS(P_QUIET())), feed(doneS('take-key')),

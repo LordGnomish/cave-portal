@@ -29,6 +29,7 @@ export type LetInTools = {
 };
 
 const FRESH_MS = 240000;
+const LIST_MS = 5000;
 const LINK_MS = 300000;
 const PAUSE_MS = 2000;
 type Known = Extract<Seen, {me: Me}>;
@@ -41,6 +42,7 @@ export function letIn(
   let seen: Seen = {page: 'busy'};
   let told = '';
   let yesAt = -Infinity; // when the owner has said yes the last time
+  let listAt = -Infinity; // when the house was asked for the people on the page
   let linkAt = 0; // when the house was asked for the link of the page
   let looking = 0; // only the looking with this number goes on
 
@@ -64,11 +66,13 @@ export function letIn(
     throw new Error('nobody is signed in here');
   }
 
-  // A clock that went back does not make an old yes new again.
-  function isFresh(): boolean {
-    const age = tools.now() - yesAt;
-    return age >= 0 && age <= FRESH_MS;
+  // A clock that went back does not make anything new again.
+  function isYoung(at: number, limit: number): boolean {
+    const age = tools.now() - at;
+    return age >= 0 && age <= limit;
   }
+
+  const isFresh = () => isYoung(yesAt, FRESH_MS);
 
   // Gets a yes of the owner. What comes back is the trouble with it.
   async function getYes(): Promise<Trouble | null> {
@@ -97,6 +101,7 @@ export function letIn(
     yesAt = askedAt - me.yes * 1000;
     const locked: Seen = {page: 'locked', me, works: false, trouble: null};
     if (!isFresh()) return show(locked);
+    listAt = tools.now();
     const people = await ask('people', {});
     if (isNo(people, 403)) return refuse(locked);
     if (people.is !== 'good') return show({page: 'lost'});
@@ -120,13 +125,12 @@ export function letIn(
       const said = await ask('sign-out', {});
       return said.is === 'good' ? show({page: 'out'}) : ends(page, 'lost');
     }
-    const isOld = !isFresh();
     // Whoever lets somebody in has to be there himself.
-    const trouble = wish.do === 'invite' || isOld ? await getYes() : null;
+    const trouble = wish.do === 'invite' || !isFresh() ? await getYes() : null;
     if (trouble !== null) return ends(page, trouble);
     if (wish.do === 'go-on' || page.page !== 'people') return asksPeople(page, null);
-    if (isOld) {
-      // Nobody knows how old this list is. So the house says first who is there now, and the wish has to fit to that.
+    if (!isYoung(listAt, LIST_MS)) {
+      // The house says first who is there now, and the wish has to fit to that.
       const people = await reads(page);
       if (people === null) return;
       if (!counts(wish, people)) return ends(people, 'stopped');
@@ -145,7 +149,9 @@ export function letIn(
 
   // The people as the house sees them now. Null when the house has not said it, and then the page says so already.
   async function reads(page: Known): Promise<People | null> {
+    const askedAt = tools.now();
     const said = await ask('people', {});
+    listAt = said.is === 'good' ? askedAt : -Infinity;
     if (said.is === 'good') {
       return withPeople(page.me, said.value.people, page.page === 'people' ? page.link : null);
     }
@@ -159,9 +165,10 @@ export function letIn(
     if (people !== null) ends(people, trouble);
   }
 
-  // The house has said no to the owner, so he needs a new yes before the next question.
+  // The house has said no to the owner, so before the next question he needs a new yes, and the page a new list.
   function refuse(page: Known): void {
     yesAt = -Infinity;
+    listAt = -Infinity;
     const no = {works: false, trouble: 'refused'} as const;
     show(page.page === 'people' ? {...page, ...no, stale: true} : {page: 'locked', me: page.me, ...no});
   }
@@ -180,8 +187,10 @@ export function letIn(
       show(seen); // by now the link can be over
       if (!isExpecting(seen)) return;
       if (!isFresh()) return show({...seen, stale: true});
+      const askedAt = tools.now();
       const said = await tools.ask('people', {}).catch(() => null);
       if (mine !== looking) return;
+      listAt = said?.is === 'good' ? askedAt : -Infinity;
       if (said?.is === 'no' && said.status === 401) return show({page: 'out'});
       if (said?.is === 'no' && said.status === 403) return refuse(seen);
       // Without a good answer the page says at once that it may be old, and goes on asking.

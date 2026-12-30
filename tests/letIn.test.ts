@@ -90,10 +90,10 @@ way({word: 'the yes: go-on on locked whose to-yes is lost stays on locked with t
 // 4. The clock: the age of a yes, counted from the moment before the question.
 way({word: 'the clock: a yes that is 240000 ms old, counted before the question yes, is still fresh',
   drive: [feed(meS(M241)), press(goOn), ...yesFlow, feed(peopleS(P_QUIET())), adv(240000),
-    press(takeKeyW('bob01', 'key2')), feed(doneS('take-key')), feed(peopleS(P_QUIET()))],
+    press(takeKeyW('bob01', 'key2')), feed(peopleS(P_QUIET())), feed(doneS('take-key')), feed(peopleS(P_QUIET()))],
   pages: [busy, lockP(M241, false, null), lockP(M241, true, null), ppl(M241, P_QUIET(), null, false, false, null),
     ppl(M241, P_QUIET(), null, false, true, null), ppl(M241, P_QUIET(), null, false, false, null)],
-  asks: ['me', 'to-yes', 'yes', 'people', 'take-key', 'people']});
+  asks: ['me', 'to-yes', 'yes', 'people', 'people', 'take-key', 'people']});
 way({word: 'the clock: a yes that is 240001 ms old gets a new one before the wish',
   drive: [feed(meS(M241)), press(goOn), ...yesFlow, feed(peopleS(P_QUIET())), adv(240001),
     press(takeKeyW('bob01', 'key2')), ...yesFlow, feed(peopleS(P_QUIET())), feed(doneS('take-key')),
