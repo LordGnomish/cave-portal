@@ -55,6 +55,14 @@ test('a line of 4096 bytes and a word of 16384 are read. With one byte more the 
   assert.deepEqual([await heardFrom(endless()), sent < 10], [['closed', null], true]);
 });
 
+test('a piece of a megabyte ends the line like one that broke, and bytes that are no text never become a word of ours', async () => {
+  for (const piece of ['x'.repeat(2 ** 20), 'data: x\n'.repeat(2 ** 17)]) {
+    assert.deepEqual(await heardFrom([HERE, bytes(piece), HERE]), ['here', 'closed', null]);
+  }
+  const wrong = Uint8Array.from([...bytes('event: chan'), 0xff, ...bytes('ged\ndata: {}\n\n')]);
+  assert.deepEqual(await heardFrom([wrong, HERE]), ['chan\ufffdged', 'here', 'closed', null]);
+});
+
 test('only status 200 with text/event-stream is a line. What came in its place is told as it is, because it may be a no', async () => {
   for (const [status, type] of [[401, ''], [403, 'text/event-stream'], [404, 'text/html'], [500, 'text/event-stream'],
     [200, 'Text/HTML ; charset=utf-8'], [200, 'application/json'], [200, 'text/event-streams'], [200, '']] as const) {
