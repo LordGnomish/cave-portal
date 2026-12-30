@@ -5,7 +5,7 @@ from functools import partial
 from pathlib import Path
 
 # The addresses of the pages, and their files. Every other page is refused.
-PAGES = {"/": "index.html", "/index.html": "index.html", "/home": "home.html", "/home.html": "home.html"}
+PAGES = {"/": "index.html", "/index.html": "index.html", "/home": "home.html", "/home.html": "home.html", "/sign-in": "sign-in.html", "/sign-in.html": "sign-in.html", "/new": "new.html", "/new.html": "new.html"}
 
 def sha(value):
     return "'sha256-"+base64.b64encode(hashlib.sha256(value.encode("utf-8")).digest()).decode("ascii")+"'"
