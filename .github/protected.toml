@@ -10,3 +10,33 @@ files = [
     "scripts/test_csp_browser.mjs",
     "scripts/zap_gate.py",
 ]
+
+[[change]]
+path = ".github/workflows/research-portal.yml"
+sha256 = "ad9b5c8aba0fd20de51e0b25a29e8df94a896a41ac682ab8a3ec903368a7df38"
+reason = "It runs for every pull request, also for one that stands on another one, and for every commit of main. It checks the types too."
+last_day = 2027-01-31
+
+[[change]]
+path = ".github/workflows/security-evidence.yml"
+sha256 = "e996164422c4aeefcb762daed783076a30e289f46c5ba59a4bf11141c72bd479"
+reason = "It runs for every pull request, also for one that stands on another one. The job with the scanner takes the headers from contracts/panel-1.json, and no settings for Caddy are made any more."
+last_day = 2027-01-31
+
+[[change]]
+path = "deployment/headers.py"
+sha256 = "e8d0efa26b12a000a2615693465a7226a6281b7990ed8e45058cb8b7c416e7c6"
+reason = "The headers stand in contracts/panel-1.json and no longer in here. No page has a script inside of itself any more, so one policy holds for all pages, and every page of the build is looked at."
+last_day = 2027-01-31
+
+[[change]]
+path = "scripts/test_csp_browser.mjs"
+sha256 = "cefe589bc60e73dc0a039fd4cb7401c922d5cd63c519a5ab4a90530feb47c2da"
+reason = "It opens every page of the build in the browser, and not only the first one."
+last_day = 2027-01-31
+
+[[change]]
+path = "scripts/zap_gate.py"
+sha256 = "3d661c2eac5fea067701c7f180374a1761e3f8cde13ff1d5adc4bf9495f756c6"
+reason = "The scanner names the one script tag of a page. That tag is now the way to a file, and no longer a script inside of the page. The file has to be one that this very build has served to the scanner."
+last_day = 2027-01-31
