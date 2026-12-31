@@ -2,7 +2,8 @@ import {type Device} from './getIn.ts';
 
 export type Browser = {PublicKeyCredential: any; credentials: any; host: string};
 
-const CHALLENGE = /^[A-Za-z0-9_-]{22,}$/;
+// The house makes 32 bytes. That is 43 signs, and the last one has two bits left over that are always 0.
+const CHALLENGE = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
 
 function fail(field: string): never {
   throw new Error(field);

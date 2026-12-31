@@ -62,7 +62,7 @@ class Health(unittest.TestCase):
 class OfflineCoverage(unittest.TestCase):
  def scan_log(self):
   stamp='127.0.0.1 - - [27/Dec/2026 19:15:54] '
-  paths=['/']+[f'/_app/immutable/chunks/{i}.js' for i in range(10)]+['/_app/immutable/assets/main.css','/robots.txt','/sitemap.xml']
+  paths=['/','/_app/immutable/first/80c3c433fb86657e.js']+[f'/_app/immutable/chunks/{i}.js' for i in range(9)]+['/_app/immutable/assets/main.css','/robots.txt','/sitemap.xml']
   return ''.join(f'{stamp}"GET {p} HTTP/1.1" {404 if p.endswith((".txt",".xml")) else 200} -\n' for p in paths)
  def report(self):
   d=report();d['insights']=[{'key':'insight.endpoint.total','site':g.ORIGIN,'reason':'Informational','statistic':'14'}];return d
@@ -77,6 +77,10 @@ class OfflineCoverage(unittest.TestCase):
   with self.assertRaises(ValueError):g.inspect_scan_access('\n'.join(log.splitlines()[:-1]),d,21)
   d['insights'][0]['statistic']='13'
   with self.assertRaises(ValueError):g.inspect_scan_access(log,d,21)
+ def test_evidence_is_a_script_of_this_build(self):
+  own,other='80c3c433fb86657e','0123456789abcdef'
+  with self.assertRaisesRegex(ValueError,'has not served'):g.inspect_scan_access(self.scan_log().replace(own,other),self.report(),21)
+  self.assertEqual(g.inspect_scan_access(self.scan_log().replace(own,other),dict(report(False),insights=self.report()['insights']),21)['unique_local_paths'],14)
  def test_changed_plan_rejected(self):
   import tempfile,pathlib
   with tempfile.TemporaryDirectory() as tmp:

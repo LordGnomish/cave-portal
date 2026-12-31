@@ -4,7 +4,7 @@ import {passkeys} from '../src/lib/passkeys.ts';
 import type {Browser} from '../src/lib/passkeys.ts';
 
 const HOST = 'portal.example.test';
-const CHALLENGE = 'aZ09-_aZ09-_aZ09-_aZ09'; // 22 signs, with every allowed kind.
+const CHALLENGE = `${'aZ09-_'.repeat(7)}A`; // 43 signs for 32 bytes, with every allowed kind.
 const SIGNAL = new AbortController().signal;
 type Options = Record<string, any>;
 type Bag = Record<string, any>;
@@ -184,9 +184,12 @@ for (const op of OPS) {
     bad(op, 'userVerification has another kind', 'userVerification', op.verificationPath, false),
     bad(op, 'challenge is missing', 'challenge', 'challenge', MISSING),
     bad(op, 'challenge has another kind', 'challenge', 'challenge', false),
-    bad(op, 'challenge has 21 signs', 'challenge', 'challenge', CHALLENGE.slice(0, 21)),
-    bad(op, 'challenge has a plus', 'challenge', 'challenge', `${CHALLENGE.slice(0, 21)}+`),
-    bad(op, 'challenge has an equals sign', 'challenge', 'challenge', `${CHALLENGE.slice(0, 21)}=`),
+    bad(op, 'challenge has 42 signs', 'challenge', 'challenge', CHALLENGE.slice(1)),
+    bad(op, 'challenge has 44 signs', 'challenge', 'challenge', `a${CHALLENGE}`),
+    bad(op, 'challenge has a plus', 'challenge', 'challenge', `+${CHALLENGE.slice(1)}`),
+    bad(op, 'challenge has an equals sign', 'challenge', 'challenge', `${CHALLENGE}=`),
+    bad(op, 'challenge has a line end', 'challenge', 'challenge', `${CHALLENGE}\n`),
+    bad(op, 'challenge has bits that belong to no byte', 'challenge', 'challenge', `${CHALLENGE.slice(0, 42)}B`),
   );
   if (op.name === 'make') {
     BAD.push(
@@ -275,7 +278,7 @@ test('nothing is kept: availability, parsing and credential operations happen af
   for (const op of OPS) {
     for (let count = 0; count < 2; count += 1) {
       const options = op.good();
-      if (count === 1) options.challenge = `${CHALLENGE}A`;
+      if (count === 1) options.challenge = `${'_-90Za'.repeat(7)}8`;
       await rig.device[op.name](options, SIGNAL);
       expected.push(op.parse, op.act, 'toJSON');
     }

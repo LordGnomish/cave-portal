@@ -92,6 +92,9 @@ def inspect_scan_access(text,report,scanned_urls):
     endpoints=[i for i in report.get("insights",[]) if isinstance(i,dict) and i.get("key")=="insight.endpoint.total" and i.get("site")==ORIGIN]
     require(len(endpoints)==1 and endpoints[0].get("statistic")==str(len(seen)) and scanned_urls>=len(seen),"local scanner coverage differs from report")
     require(sum(c==200 for c in seen.values())>=12,"local scanner coverage below previously observed synthetic fixture")
+    # inspect_alerts has read the form of the evidence. headers.py has compared the name of this file with its content.
+    for alert in report["site"][0]["alerts"]:
+        require(seen.get(alert["instances"][0]["evidence"].split('"')[1])==200,"the evidence names a script that this build has not served")
     return {"requests":requests,"unique_local_paths":len(seen),"unique_success_paths":sum(c==200 for c in seen.values()),"expected_missing_paths":sorted(p for p,c in seen.items() if c==404)}
 def inspect_health(report):
     insights=report.get("insights")
