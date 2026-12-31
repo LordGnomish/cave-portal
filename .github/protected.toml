@@ -3,6 +3,10 @@
 files = [
     ".github/workflows/research-portal.yml",
     ".github/workflows/security-evidence.yml",
+    "contracts/reference.py",
+    "deployment/headers.py",
+    "night/compare.py",
     "scripts/security_gate.py",
+    "scripts/test_csp_browser.mjs",
     "scripts/zap_gate.py",
 ]
