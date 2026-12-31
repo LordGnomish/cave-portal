@@ -7,5 +7,5 @@ reason = "npm makes it, and every job installs with npm ci, which fails when it 
 
 [[pull_request]]
 number = 34
-limit = 4660
-reason = "The panel with the rooms, the way into the home and the page of the owner: 17 parts, each read by itself, go in together"
+limit = 4737
+reason = "The panel with the rooms, the way into the home and the rules for the page of the owner: 17 parts, each read by itself, go in together"
