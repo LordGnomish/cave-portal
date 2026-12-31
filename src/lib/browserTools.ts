@@ -37,7 +37,8 @@ async function readLine(address: string, signal: AbortSignal, hears: (word: stri
   const response = await fetch(address, {credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers, signal});
   const head = headOf(response);
   if (head.status !== 200 || !/^text\/event-stream\s*(;|$)/i.test(head.type!)) return head;
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  // Bytes that are no text end the line like everything else that breaks it, and nothing of their piece is a word.
+  const reader = response.body!.pipeThrough(new TextDecoderStream('utf-8', {fatal: true})).getReader();
   let rest = ''; // of a word whose end is not there yet
   for (;;) {
     const {done, value} = await reader.read();

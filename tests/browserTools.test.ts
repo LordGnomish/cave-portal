@@ -37,7 +37,7 @@ test('the line says each word by its name. At the first error it is closed, and 
 });
 
 test('the words are the same wherever the stream is cut, also in the middle of \\r\\n or of a sign', async () => {
-  const text = bytes(': no word\r\nevent: here\r\ndata: {}\r\n\r\nevent: old\nevent:changed\ndata\n\nevent: no data\n\nevent:  ä\rdata: ✓\r\r');
+  const text = bytes(': no word\r\nevent: here\r\ndata: {}\r\n\r\nevent: old\nevent:changed\ndata\n\nevent: no data\n\nevent:  ä\rdata: ✓🏠\r\r');
   const right = ['here', 'changed', ' ä', 'closed', null]; // the last name counts, and one space goes away
   for (let cut = 0; cut <= text.length; cut += 1) {
     assert.deepEqual(await heardFrom([text.slice(0, cut), text.slice(cut)]), right, `cut at ${cut}`);
@@ -55,12 +55,21 @@ test('a line of 4096 bytes and a word of 16384 are read. With one byte more the 
   assert.deepEqual([await heardFrom(endless()), sent < 10], [['closed', null], true]);
 });
 
-test('a piece of a megabyte ends the line like one that broke, and bytes that are no text never become a word of ours', async () => {
+test('a piece of a megabyte ends the line like one that broke', async () => {
   for (const piece of ['x'.repeat(2 ** 20), 'data: x\n'.repeat(2 ** 17)]) {
     assert.deepEqual(await heardFrom([HERE, bytes(piece), HERE]), ['here', 'closed', null]);
   }
-  const wrong = Uint8Array.from([...bytes('event: chan'), 0xff, ...bytes('ged\ndata: {}\n\n')]);
-  assert.deepEqual(await heardFrom([wrong, HERE]), ['chan\ufffdged', 'here', 'closed', null]);
+});
+
+test('bytes that are no text end the line like one that broke, also beside a right name, and never become a word of ours', async () => {
+  const broken = (before: string, byte: number, after: string) => Uint8Array.from([...bytes(before), byte, ...bytes(after)]);
+  for (const pieces of [
+    [broken('event: chan', 0xff, 'ged\ndata: {}\n\n')],
+    [broken('event: changed\ndata: {"rooms": ["', 0xff, '"]}\n\n')],
+    [broken('event: changed\ndata: ', 0xc3, ''), bytes('\n\n')], // the first half of an ä, and the other half never comes
+  ]) {
+    assert.deepEqual(await heardFrom([HERE, ...pieces, HERE]), ['here', 'closed', null]);
+  }
 });
 
 test('only status 200 with text/event-stream is a line. What came in its place is told as it is, because it may be a no', async () => {
