@@ -22,7 +22,7 @@ jobs:
       - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_security_gate.py' -v
       - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_deployment_headers.py' -v
       - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_zap_gate.py' -v
-  secrets:
+  gitleaks:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -71,7 +71,7 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
-      security-events: write
+      security-events: write # CodeQL puts what it finds on the page for code scanning
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -253,14 +253,14 @@ jobs:
           retention-days: 7
   attest-main-fixture:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [policy-tests, secrets, first-party-license, sast, build-and-sca, passive-dast]
+    needs: [policy-tests, gitleaks, first-party-license, sast, build-and-sca, passive-dast]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
       actions: read
-      id-token: write
-      attestations: write
+      id-token: write # GitHub signs what was built with it, so no key lies anywhere
+      attestations: write # the signed origin is kept at GitHub, where everybody can check it
     steps:
       - name: Require exact successful producer artifact ID
         shell: bash
