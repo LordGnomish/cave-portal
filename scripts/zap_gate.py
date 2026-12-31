@@ -25,7 +25,7 @@ def local_root(uri):
     if not isinstance(uri,str):return False
     u=urllib.parse.urlsplit(uri)
     return u.scheme=="http" and u.netloc=="127.0.0.1:4173" and u.path=="/" and not u.query and not u.fragment
-def reviewed_info(a):
+def reviewed_info(a,script):
     require(isinstance(a,dict),"invalid alert record")
     require(a.get("pluginid")==ID and a.get("alertRef")==ID and a.get("name")==NAME and a.get("alert")==NAME,"unreviewed or vulnerability alert")
     require(a.get("riskcode")=="0" and a.get("riskdesc")=="Informational (Medium)" and a.get("confidence")=="2" and a.get("cweid")=="-1" and a.get("wascid")=="-1","unexpected risk/confidence on reviewed informational alert")
@@ -33,9 +33,8 @@ def reviewed_info(a):
     require(a.get("count")=="1" and isinstance(instances,list) and len(instances)==1,"unexpected reviewed alert instance count")
     row=instances[0]
     require(isinstance(row,dict) and local_root(row.get("uri")) and row.get("method")=="GET" and row.get("attack")=="" and row.get("param")=="","unexpected informational alert target or context")
-    e=row.get("evidence")
-    # No page has a script inside of itself any more, so the only one that may stand there is the way to its first file.
-    require(isinstance(e,str) and re.fullmatch(r'<script src="/_app/immutable/first/[0-9a-f]{16}\.js"></script>',e),"unexpected informational evidence; review scanner rule")
+    # No page has a script inside of itself any more. The alert is about /, so only the first script of index.html may stand there.
+    require(row.get("evidence")==f'<script src="{script["path"]}"></script>',"the evidence is not the script of index.html; review scanner rule")
 def inspect_alerts(report,console,exit_code,headers):
     require(isinstance(report,dict) and report.get("@programName")=="ZAP" and report.get("@version")=="2.17.1","unexpected scanner/report version")
     sites=report.get("site")
@@ -45,7 +44,9 @@ def inspect_alerts(report,console,exit_code,headers):
     require(isinstance(headers,dict) and headers.get("status")=="pass" and type(headers.get("paths")) is int and headers["paths"]>0 and headers.get("method_checks")==2*headers["paths"],"missing response-header coverage evidence")
     alerts=site.get("alerts")
     require(isinstance(alerts,list) and len(alerts)<=1,"unknown or multiple alerts")
-    if alerts:reviewed_info(alerts[0])
+    # headers.py has asked for this script right before the scan, and it was byte for byte the one of the build.
+    script=headers["first_script"]["index.html"]
+    if alerts:reviewed_info(alerts[0],script)
     summary=[];urls=[];passes=set();warn=[]
     for line in console.splitlines():
         line=line.strip()
@@ -67,7 +68,7 @@ def inspect_alerts(report,console,exit_code,headers):
     require(not alerts or ID not in passes,"reviewed rule cannot both pass and warn")
     require(passes|set(warn)==EXPECTED_RULES,"missing or unknown rule in pinned baseline census")
     require(exit_code==(2 if alerts else 0),"unexpected scanner exit status")
-    return {"alert_verdict":"no_vulnerability_alert" if not alerts else "reviewed_informational_only","informational_rule_ids":[ID] if alerts else [],"scan_exit_code":exit_code,"pass_rules":len(passes),"scanned_urls":urls[0],"verified_header_paths":headers["paths"]}
+    return {"alert_verdict":"no_vulnerability_alert" if not alerts else "reviewed_informational_only","informational_rule_ids":[ID] if alerts else [],"scan_exit_code":exit_code,"pass_rules":len(passes),"scanned_urls":urls[0],"verified_header_paths":headers["paths"],"first_script":script}
 # Exact plan emitted by digest-pinned baseline wrapper; -silent affects only
 # network/update/telemetry behavior, not spider/report/scan plan.
 EXPECTED_PLAN_SHA256="47a055c850406bc67dacb866deef95b7b15bf6043f8c27158e05655464ef6fd8"
@@ -92,7 +93,7 @@ def inspect_scan_access(text,report,scanned_urls):
     endpoints=[i for i in report.get("insights",[]) if isinstance(i,dict) and i.get("key")=="insight.endpoint.total" and i.get("site")==ORIGIN]
     require(len(endpoints)==1 and endpoints[0].get("statistic")==str(len(seen)) and scanned_urls>=len(seen),"local scanner coverage differs from report")
     require(sum(c==200 for c in seen.values())>=12,"local scanner coverage below previously observed synthetic fixture")
-    # inspect_alerts has read the form of the evidence. headers.py has compared the name of this file with its content.
+    # inspect_alerts has compared the evidence with the script of the page. Here it has to be one that the scanner has fetched.
     for alert in report["site"][0]["alerts"]:
         require(seen.get(alert["instances"][0]["evidence"].split('"')[1])==200,"the evidence names a script that this build has not served")
     return {"requests":requests,"unique_local_paths":len(seen),"unique_success_paths":sum(c==200 for c in seen.values()),"expected_missing_paths":sorted(p for p,c in seen.items() if c==404)}

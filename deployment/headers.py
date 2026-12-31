@@ -41,7 +41,7 @@ class Page(html.parser.HTMLParser):
         if self.active: raise ValueError("script element is not empty")
 
 def check_page(root, name):
-    """Gives back the checksum of the page; refuses anything but the one reviewed external bootstrap."""
+    """The checksum of the page and the address of its script; refuses anything but the one reviewed external bootstrap."""
     body = (root / name).read_bytes()
     if b"\r" in body: raise ValueError("review non-LF HTML normalization")
     page = Page(); page.feed(body.decode("utf-8")); page.close()
@@ -62,7 +62,7 @@ def check_page(root, name):
     looks_right = re.search(r"__sveltekit_[a-z0-9]+\s*=\s*\{", text) \
         and "document.currentScript.parentElement" in text and ".start(" in text
     if not looks_right: raise ValueError("unexpected hydration bootstrap")
-    return hashlib.sha256(body).hexdigest()
+    return hashlib.sha256(body).hexdigest(), src
 
 def build_contract(root):
     root = root.resolve(strict=True)
@@ -78,7 +78,11 @@ def build_contract(root):
     # Plain HTTP here: the standard forbids HSTS without TLS, so it is neither sent nor expected.
     headers = {k: v for k, v in panel["headers"].items() if k != "Strict-Transport-Security"}
     pages = {name: check_page(root, name) for name in names}
-    return {"contract": panel["contract"], "headers": headers, "never": panel["never"], "page_sha256": pages}
+    return {"contract": panel["contract"], "headers": headers, "never": panel["never"],
+            "page_sha256": {name: checksum for name, (checksum, _) in pages.items()},
+            "first_script": {name: src for name, (_, src) in pages.items()},
+            "asset_sha256": {"/" + p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                             for p in files if p.is_file() and p.suffix in (".js", ".css")}}
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, contract, **kw):
@@ -104,16 +108,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_error(404)
         return None
 
-def verify(root, contract, port):
+def verify(contract, port):
+    """Asks for every page, script and style, byte for byte as they are in the build, and says which script each page has."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    page_paths = {}
-    for name in contract["page_sha256"]:
-        page_paths["/" + name[:-5]] = name
-        page_paths["/" + name] = name
-    page_paths["/"] = "index.html"
-    paths = [*page_paths, "/missing-fixture"]
-    paths += ["/" + p.relative_to(root).as_posix() for p in root.rglob("*")
-              if p.is_file() and p.suffix in (".js", ".css")]
+    wanted = dict(contract["asset_sha256"])  # the checksum of what each address has to give
+    for name, checksum in contract["page_sha256"].items():
+        wanted["/" + name[:-5]] = wanted["/" + name] = checksum
+    wanted["/"] = contract["page_sha256"]["index.html"]
+    paths = [*wanted, "/missing-fixture"]
     for path in paths:
         for method in ("GET", "HEAD"):
             url = f"http://127.0.0.1:{port}{path}"
@@ -129,11 +131,10 @@ def verify(root, contract, port):
                     if response.headers.get_all(k) != [v]: raise ValueError("wrong, absent or duplicate " + k)
                 for k in contract["never"]:
                     if response.headers.get_all(k): raise ValueError("forbidden header sent: " + k)
-                if method == "GET" and path in page_paths:
-                    served = hashlib.sha256(response.read()).hexdigest()
-                    if served != contract["page_sha256"][page_paths[path]]:
-                        raise ValueError("served HTML differs from the bound artifact")
-    return {"paths": len(paths), "method_checks": 2 * len(paths), "status": "pass"}
+                if method == "GET" and path in wanted and hashlib.sha256(response.read()).hexdigest() != wanted[path]:
+                    raise ValueError("served file differs from the bound artifact: " + path)
+    first = {name: {"path": src, "sha256": wanted[src]} for name, src in contract["first_script"].items()}
+    return {"paths": len(paths), "method_checks": 2 * len(paths), "status": "pass", "first_script": first}
 
 def main():
     a = argparse.ArgumentParser()
@@ -148,9 +149,9 @@ def main():
         p.contract.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n")
         return
     if json.loads(p.contract.read_text()) != actual:
-        raise SystemExit("HOLD: contract does not match built HTML")
+        raise SystemExit("HOLD: contract does not match the build")
     if p.mode == "verify":
-        print(json.dumps(verify(root, actual, p.port)))
+        print(json.dumps(verify(actual, p.port)))
         return
     handler = partial(Handler, contract=actual, directory=str(root))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", p.port), handler)

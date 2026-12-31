@@ -135,6 +135,15 @@ class Headers(unittest.TestCase):
         self.assertEqual(d['page_sha256'],
                          {name: hashlib.sha256(page.encode()).hexdigest() for name, page in self.pages.items()})
 
+    def test_the_contract_names_the_script_of_each_page_and_every_script_and_style(self):
+        (self.root / '_app/immutable/entry/main.css').write_text('p{}')
+        d = h.build_contract(self.root)
+        scripts = {name: re.search(r'<script src="([^"]*)"', page).group(1) for name, page in self.pages.items()}
+        self.assertEqual(d['first_script'], scripts)
+        self.assertEqual(len(set(scripts.values())), 4)
+        files = [LINK, '/_app/immutable/entry/main.css', *scripts.values()]
+        self.assertEqual(d['asset_sha256'], {f: hashlib.sha256((self.root / f[1:]).read_bytes()).hexdigest() for f in files})
+
     def test_new_page_goes_through_every_check(self):
         page = external_page(self.root, BOOT.replace('element)', 'element,9)'))
         (self.root / 'about.html').write_text(page)
@@ -230,8 +239,10 @@ class Headers(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
-        verify = partial(h.verify, self.root, contract, server.server_port)
-        verify()
+        verify = partial(h.verify, contract, server.server_port)
+        said = verify()
+        self.assertEqual(said['first_script'], {name: {'path': path, 'sha256': contract['asset_sha256'][path]}
+                                                for name, path in contract['first_script'].items()})
         paths = {'/', '/index', '/index.html', '/home', '/home.html',
                  '/sign-in', '/sign-in.html', '/new', '/new.html', '/missing-fixture'}
         paths |= {'/' + p.relative_to(self.root).as_posix() for p in self.root.rglob('*')
@@ -246,11 +257,14 @@ class Headers(unittest.TestCase):
             self.assertIsNone(response.getheader('Strict-Transport-Security'))
             self.assertIsNone(response.getheader('Server'))
             self.assertIsNone(response.getheader('Alt-Svc'))
-        for name, page in self.pages.items():
-            (self.root / name).write_text(page + ' ')
+        # The server sends one other byte in a page or in a script, and everything else is as it was.
+        for name in [*self.pages, *(path[1:] for path in contract['asset_sha256'])]:
+            file = self.root / name
+            right = file.read_bytes()
+            file.write_bytes(right[:-1] + b'?')
             with self.subTest(name=name):
-                self.assertRaises(ValueError, verify)
-            (self.root / name).write_text(page)
+                self.assertRaisesRegex(ValueError, 'served file differs', verify)
+            file.write_bytes(right)
 
 if __name__ == '__main__':
     unittest.main()

@@ -12,10 +12,13 @@ same file the house repository serves; a test pins its SHA-256.
   attributes on the script, or one already moved stops the build: one
   sentence naming the page, exit 1, and no page changed.
 - `headers.py` no longer makes headers. `generate` writes the checksums
-  of the pages next to the headers of the contract; `serve` plays the
-  server on 127.0.0.1 over plain HTTP (so no HSTS); `verify` asks every
-  page under both of its names, every script and style, and one path
-  that is not there, and checks headers, forbidden headers, checksums.
+  of the pages, scripts and styles next to the headers of the contract;
+  `serve` plays the server on 127.0.0.1 over plain HTTP (so no HSTS);
+  `verify` asks every page under both of its names, every script and
+  style, and one path that is not there. It checks headers, forbidden
+  headers, and that every byte is the one of the build, and says which
+  script each page has. When the scanner names a script on `/`, it has to
+  be that one (`scripts/zap_gate.py`).
 
 Build and look:
 

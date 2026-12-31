@@ -8,7 +8,8 @@ def console(alert=True):
  lines=''.join(f'PASS: Fixture rule [{rule}]\n' for rule in sorted(ids))
  return 'Total of 21 URLs\n'+lines+('WARN-NEW: Modern Web Application [10109] x 1\n' if alert else '')+f'FAIL-NEW: 0\tFAIL-INPROG: 0\tWARN-NEW: {int(alert)}\tWARN-INPROG: 0\tINFO: 0\tIGNORE: 0\tPASS: {len(ids)}\n'
 
-HEADERS={'status':'pass','paths':16,'method_checks':32}
+OTHER='/_app/immutable/first/0123456789abcdef.js'
+HEADERS={'status':'pass','paths':16,'method_checks':32,'first_script':{'index.html':{'path':'/_app/immutable/first/80c3c433fb86657e.js','sha256':'80c3'},'home.html':{'path':OTHER,'sha256':'0123'}}}
 class Alerts(unittest.TestCase):
  def test_exact_info_is_not_vulnerability(self):self.assertEqual(g.inspect_alerts(report(),console(),2,HEADERS)['alert_verdict'],'reviewed_informational_only')
  def test_zero_alert_clean_exit(self):self.assertEqual(g.inspect_alerts(report(False),console(False),0,HEADERS)['alert_verdict'],'no_vulnerability_alert')
@@ -31,6 +32,12 @@ class Alerts(unittest.TestCase):
              ('evidence','<script src="/_app/immutable/first/80c3c433fb86657e.js">x</script>'),('attack','x')]:
    d=report();d['site'][0]['alerts'][0]['instances'][0][k]=v
    with self.subTest(k=k),self.assertRaises(ValueError):g.inspect_alerts(d,console(),2,HEADERS)
+ def test_right_script_of_another_page_rejected(self):
+  self.assertEqual(g.inspect_alerts(report(),console(),2,HEADERS)['first_script'],HEADERS['first_script']['index.html'])
+  d=report();d['site'][0]['alerts'][0]['instances'][0]['evidence']=f'<script src="{OTHER}"></script>'
+  with self.assertRaisesRegex(ValueError,'script of index.html'):g.inspect_alerts(d,console(),2,HEADERS)
+  for d,c,code in [(report(),console(),2),(report(False),console(False),0)]:
+   with self.assertRaises(KeyError):g.inspect_alerts(d,c,code,{**HEADERS,'first_script':{'home.html':HEADERS['first_script']['home.html']}})
  def test_extra_alert_or_site_rejected(self):
   d=report();d['site'][0]['alerts'].append(copy.deepcopy(d['site'][0]['alerts'][0]));
   with self.assertRaises(ValueError):g.inspect_alerts(d,console(),2,HEADERS)
