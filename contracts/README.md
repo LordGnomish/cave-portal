@@ -5,11 +5,11 @@ What a home and its screens agree on. The panel and the app take these files as 
 | Files | What they are | Who uses them |
 | --- | --- | --- |
 | `home-2.md`, `home-2.json` | Version 2 of the home: what goes over the line between a home and a screen, and its examples | `home.ts`, `askHome.ts`, `watchHome.ts` |
-| `home-words.json` | The words of the screen: all that a person can read, in each language | `homeScreen.ts` |
+| `home-words.json` | The words of the screen: all that a person can read, in each language | `homeScreen.ts`, `HomePage.svelte` |
 | `home-screen.json` | The examples of the screen: what is shown, the names, the language, and what the screen says then. The rules stand on top | the test of `homeScreen.ts` |
 | `client-fixtures-v1.json`, `native-room-client-v1.json`, `native-room-client-evidence.md`, `reference.py` | Version 1 of the snapshot | the demo page and its tests |
 
-Version 2, the words and the examples are used from now on. The page that draws them is not here yet. Version 1 goes away together with the demo page, and nothing new is built on it. Another language is one more part of `home-words.json`, with the same keys and the same places, such as `{n}`. It needs no line of code, as long as it counts by the rule `one-other`. Whoever changes the words or the examples changes them in the app too: a test holds their checksums.
+Version 2, the words and the examples are used from now on. The page `/home` draws them. Version 1 goes away together with the demo page, and nothing new is built on it. Another language is one more part of `home-words.json`, with the same keys and the same places, such as `{n}`. It has to count by the rule `one-other`. Only two texts stand in `HomePage.svelte` itself: the word for back, and what is said about the invented home. A new language has the English ones until its own are written there. Whoever changes the words or the examples changes them in the app too: a test holds their checksums.
 
 ## Version 1 of the snapshot
 

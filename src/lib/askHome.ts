@@ -63,14 +63,17 @@ async function readAnswer(address: string, fetcher: Tools['fetcher'], signal: Ab
     redirect: 'manual',
     signal,
   });
-  if (response.type === 'opaqueredirect') return {problem: 'redirect'};
-  const head = {status: response.status, type: response.headers.get('content-type') ?? ''};
+  const head = headOf(response);
   // A no does not wait for its body, because the body may never end.
   if (judged(head).no) return head;
   return {...head, bytes: await readBody(response, signal)};
 }
 
-async function readBody(response: Response, signal: AbortSignal): Promise<Uint8Array> {
+// What comes before the body is enough to see a no, also when it comes in the place of the open line.
+export const headOf = (response: Response): Answer => response.type === 'opaqueredirect' ? {problem: 'redirect'}
+  : {status: response.status, type: response.headers.get('content-type') ?? ''};
+
+export async function readBody(response: Response, signal: AbortSignal): Promise<Uint8Array> {
   const bytes = new Uint8Array(MOST_BYTES + 1); // one byte too many is enough for strictJson to refuse the body
   let size = 0;
   const reader = response.body?.getReader();

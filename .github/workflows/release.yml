@@ -1,0 +1,121 @@
+name: release
+on:
+  push:
+    branches: [main]
+  pull_request: # Every change may change what goes out, so each one is built and tried as it would go out.
+permissions:
+  contents: read
+concurrency:
+  # One group per commit: two pushes one after the other both run to the end.
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  PANEL_VERSION: ${{ github.sha }}
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Types
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run types
+      - name: Tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm test
+      - name: First build
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+      - name: The panel as it goes out, served and checked in a real browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I deployment/headers.py generate build "$RUNNER_TEMP/headers.json"
+          npm exec -- playwright install --with-deps chromium
+          python3 -I deployment/headers.py serve build "$RUNNER_TEMP/headers.json" > "$RUNNER_TEMP/cave-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if python3 -I deployment/headers.py verify build "$RUNNER_TEMP/headers.json" > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          python3 -I deployment/headers.py verify build "$RUNNER_TEMP/headers.json"
+          node scripts/test_csp_browser.mjs
+      - name: Second build into a second folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf build-a build-b
+          # The adapter always writes to build/, so each build is moved aside.
+          mv build build-a
+          npm run build
+          mv build build-b
+      - name: Pack both builds the same way and compare the two archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit_time=$(git log -1 --format=%ct HEAD)
+          work="$RUNNER_TEMP/panel-compare"
+          rm -rf "$work"
+          mkdir -p "$work"
+          pack() {
+            src=$1
+            out=$2
+            bad=$(find "$src" ! -type f ! -type d -print -quit)
+            if [[ -n "$bad" ]]; then
+              echo "::error::not a file and not a folder: $bad"
+              exit 1
+            fi
+            find "$src" -type d -exec chmod 0755 {} +
+            find "$src" -type f -exec chmod 0644 {} +
+            (cd "$src" && find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort) > "$work/files"
+            (cd "$src" && tar --no-recursion --sort=name --owner=0 --group=0 --numeric-owner \
+              --mtime="@$commit_time" --files-from="$work/files" -cf -) | gzip -n > "$out"
+          }
+          pack build-a "$work/panel-a.tar.gz"
+          pack build-b "$work/panel-b.tar.gz"
+          if ! cmp -s "$work/panel-a.tar.gz" "$work/panel-b.tar.gz"; then
+            mkdir -p "$work/a" "$work/b"
+            tar -xzf "$work/panel-a.tar.gz" -C "$work/a"
+            tar -xzf "$work/panel-b.tar.gz" -C "$work/b"
+            diff -r --brief "$work/a" "$work/b" || true
+            echo '::error::the two builds of the same commit are not the same'
+            exit 1
+          fi
+      - name: The three files of the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          dist="$RUNNER_TEMP/panel-dist"
+          rm -rf "$dist"
+          mkdir -p "$dist"
+          cp "$RUNNER_TEMP/panel-compare/panel-a.tar.gz" "$dist/panel.tar.gz"
+          python3 -I scripts/security_gate.py make-sbom package-lock.json "$dist/panel.cdx.json"
+          (cd "$dist" && sha256sum panel.tar.gz panel.cdx.json > SHA256SUMS)
+      - name: Upload the three files as the artifact of this run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: panel-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/panel-dist/panel.tar.gz
+            ${{ runner.temp }}/panel-dist/panel.cdx.json
+            ${{ runner.temp }}/panel-dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
