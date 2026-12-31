@@ -101,6 +101,8 @@
 </script>
 
 <svelte:head><title>{copy.title}</title></svelte:head>
+<!-- For another link in the same tab a browser loads nothing, because only the part behind the # is new. So the page begins anew. -->
+<svelte:window onhashchange={() => hasLink && location.reload()} />
 
 <main class="home door">
   <section class={['list', {card: visible}]}>

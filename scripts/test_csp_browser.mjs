@@ -10,7 +10,7 @@ const pages=readdirSync(build).filter(f=>f.endsWith('.html')).sort()
 // What each page shows when it is alive and no house answers. A page that stays empty is red, and so is one without a line here.
 const shows={'/home':home.en.notices.nothing.title,'/':'ROOM MODE','/new':door.en.no.lost.title,'/sign-in':door.en.start.title};
 expect(pages).toEqual(Object.keys(shows));
-const link='Kx3v-Qm8_Zt5Wb1Rf7Yh2Jd9Lp4Ns6Gc0Ta-Ve_Uo3I'; // an invented one
+const links=['Kx3v-Qm8_Zt5Wb1Rf7Yh2Jd9Lp4Ns6Gc0Ta-Ve_Uo3I','i7Xq_2Bd-Mw4Ku6Pz9Sg1Hv3Ey5Ol8Jn0Fr-Ca_Tb2k']; // invented
 const browser=await chromium.launch({headless:true});
 try {
   const page=await browser.newPage({locale:'en-US'});
@@ -34,7 +34,7 @@ try {
     return route.continue();
   });
   for(const path of pages){
-    const response=await page.goto(origin+path+(path==='/new'?'#'+link:''),{waitUntil:'networkidle'});
+    const response=await page.goto(origin+path+(path==='/new'?'#'+links[0]:''),{waitUntil:'networkidle'});
     if(!response||!response.ok())throw Error('not there: '+path);
     await expect(page.getByText(shows[path],{exact:true})).toBeVisible();
     if(path==='/'){
@@ -57,7 +57,6 @@ try {
       await page.waitForTimeout(100);
       await expect(page.locator('[style]')).toHaveCount(0);
     }
-    if(path==='/new')expect(looked).toEqual([link]); // the house was asked for it
     if(path==='/sign-in'){
       await page.getByRole('button',{name:door.en.start.button,exact:true}).click();
       await expect(page.getByText(door.en.no.lost.title,{exact:true})).toBeVisible();
@@ -65,12 +64,18 @@ try {
     await page.waitForTimeout(100);
     const violations=await page.evaluate(()=>window.caveCspViolations);
     if(violations.length||blocked.length||errors.length)throw Error(JSON.stringify({page:path,violations,blocked:blocked.length,errors}));
-    // The page takes the link and has it only in its memory. So nothing of it is left in the address and the history of the tab, or in
+    if(path==='/new'){ // another link comes into the same tab, and the house is asked for that one too
+      await page.goto(origin+path+'#'+links[1]);
+      await expect(page).toHaveURL(origin+path);
+      await expect(page.getByText(shows[path],{exact:true})).toBeVisible();
+      expect(looked).toEqual(links);
+    }
+    // The page takes a link and has it only in its memory. So nothing of it is left in the address and the history of the tab, or in
     // what the browser keeps for the panel. The next page looks once more, because then this one was left.
     const {entries}=await tab.send('Page.getNavigationHistory');
     const session=await page.evaluate(()=>[history.state,{...sessionStorage}]);
     const kept=JSON.stringify([entries.map(({url})=>url),session,await page.context().storageState()]);
-    if(link.match(/.{8}/g).some(piece=>kept.includes(piece)))throw Error('something of the link is left: '+path);
+    if(links.join('').match(/.{8}/g).some(piece=>kept.includes(piece)))throw Error('something of a link is left: '+path);
     const {usage}=await tab.send('Storage.getUsageAndQuota',{origin});
     if(usage)throw Error('the panel has a database, a cache or a file in the browser: '+path);
   }
