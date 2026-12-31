@@ -1,0 +1,11 @@
+# What nobody writes by hand. A pull request that needs more than 600 lines written by hand gets an entry of its own here.
+# The shared check for the size reads the file of `main` and never the one of the pull request. So an entry comes first.
+
+[[not_written_by_hand]]
+path = "package-lock.json"
+reason = "npm makes it, and every job installs with npm ci, which fails when it does not fit to package.json"
+
+[[pull_request]]
+number = 34
+limit = 4737
+reason = "The panel with the rooms, the way into the home and the rules for the page of the owner: 17 parts, each read by itself, go in together"
