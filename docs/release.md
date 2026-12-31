@@ -16,7 +16,9 @@ runs types, tests and the build twice; the two builds must be the same bytes.
 
 The release is the tag `build-<the 40 signs of the commit>` at that commit,
 a pre-release with the three files. If the tag is there already, the
-workflow fails and changes nothing.
+workflow fails and changes nothing. At the end it fetches the release again
+and compares every byte, the commit of the tag, and both signatures. A pull
+request does everything but signing and publishing.
 
 ## What the signature says
 
