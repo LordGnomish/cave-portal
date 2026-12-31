@@ -34,6 +34,10 @@ handler inside the page (`script-src 'self'`, `script-src-attr 'none'`,
 `style-src-attr 'none'`). Write Svelte components; the build moves the
 generated bootstrap out for you. Never hand-edit built HTML.
 
+A new page also needs a line in `scripts/test_csp_browser.mjs`: the text
+that it shows when it is alive and no house answers. A page that stays
+empty is red there. That file is protected, so the line comes in two steps.
+
 When a new SvelteKit writes something else, `no_inline.py` or
 `headers.py` names the page and stops. Read the new bootstrap; if it still
 only starts the app (`__sveltekit_…`, `document.currentScript.parentElement`,
