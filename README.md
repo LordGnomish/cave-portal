@@ -28,7 +28,7 @@ npm exec --offline -- playwright install chromium
 npm run test:e2e
 ````
 
-The static output is `build/`. See [the workflow](.github/workflows/research-portal.yml) for the actual hosted verification steps. On the draft PR, the extra scripts `scripts/native-room-e2e.sh` and `scripts/native-charging-e2e.sh` rebuild a pinned Blood backend on x86-64 Linux, compare exact fictional native output, then run browser tests. Native fixture replay is not a live authenticated service.
+The static output is `build/`. See [the workflow](.github/workflows/research-portal.yml) for the actual hosted verification steps. On the draft PR, the extra scripts [`scripts/native-room-e2e.sh`](https://github.com/LordGnomish/cave-portal/blob/6370eea6ca0e9ff88130a0140b212dde91a9e35e/scripts/native-room-e2e.sh) and [`scripts/native-charging-e2e.sh`](https://github.com/LordGnomish/cave-portal/blob/6370eea6ca0e9ff88130a0140b212dde91a9e35e/scripts/native-charging-e2e.sh) rebuild a pinned Blood backend on x86-64 Linux, compare exact fictional native output, then run browser tests. Native fixture replay is not a live authenticated service.
 
 ## Architecture
 
